@@ -316,6 +316,7 @@ test('server: tenant reports, owner approves, tenant sees the result without a p
   assert.equal((await s.send(s.tenant('2F') + '/requests', { message: '' })).status, 400);
   const made = await (await s.send(s.tenant('2F') + '/requests', { message: 'the kitchen sink keeps dripping' })).json();
   assert.equal(made.request.status.code, 'waiting');
+  assert.match(made.request.status.detail, /This page checks for updates on its own\./);
   assert.doesNotMatch(JSON.stringify(made), /145|priceUsd|proposal|f4/, 'a tenant never sees the price or the file');
 
   const owner = await (await s.send(s.owner)).json();

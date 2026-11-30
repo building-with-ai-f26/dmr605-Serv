@@ -184,6 +184,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .welcome { border: 2px solid var(--brand); }
 .welcome .btn { justify-content: space-between; text-align: left; margin-top: 10px; }
 .welcome .btn span { min-width: 0; }
+.welcome .btn .continue-text { display: grid; gap: 2px; }
+.welcome .btn small { font-size: 13px; font-weight: 500; opacity: 0.85; overflow-wrap: anywhere; }
+#details { scroll-margin-top: 76px; }
+.stuck { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.wait-hint { margin-top: 8px; text-align: center; }
 .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; counter-reset: how; }
 .how li { counter-increment: how; font-size: 13px; color: var(--muted); padding-top: 10px; border-top: 2px solid var(--brand); line-height: 1.35; }
 .how li::before { content: counter(how) ". "; font-weight: 700; color: var(--brand); }
@@ -230,6 +235,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .order details { margin-top: 12px; border-top: 1px dashed var(--line-strong); }
 .order details[open] > summary { margin-bottom: 4px; }
 .order details .list li { padding: 10px 0; }
+.ask details.more { margin-top: 14px; border-top: 1px dashed var(--line-strong); }
+.ask details.more[open] > summary { margin-bottom: 4px; }
 
 /* ---- Staff ---- */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line-strong); overflow-x: auto; }
@@ -251,3 +258,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .hero.front { display: grid; grid-template-columns: 1fr 300px; align-items: end; gap: 24px; }
   .hero.front .house { order: 2; margin: 0; }
 }
+
+/* ---- Address suggestions on the front door ---- */
+.addr-wrap { position: relative; display: block; }
+.addr-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line-strong, #d8d2c4); border-radius: 12px; box-shadow: var(--shadow); }
+.addr-list li { min-height: 44px; display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+.addr-list li:hover, .addr-list li[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-ink); }

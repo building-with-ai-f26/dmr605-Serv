@@ -40,6 +40,19 @@ test('address: a different number, street, or borough does not match', () => {
   assert.deepEqual(addressWords('37-12 84th St., Apt 2F'), ['3712', '84', 'street']);
 });
 
+test('address: loose typing from real people still finds the building', () => {
+  for (const typed of ['37 12 84 st', '37 12 84th st', '37-12 84 Steet', '37-12 84th St 2F', '37-12 84th St, Jackson Hts', '3712 84th street', '37-12 84th Stret', '37-12 84th St rear', '37-12 84th']) {
+    assert.equal(addressMatches(typed, BLDG), true, typed);
+  }
+});
+
+test('address: loose typing still rejects another house number, street, or street type', () => {
+  for (const typed of ['37-14 84th St', '37 14 84 st', '37-12 85th St', '37 12 85 st', '37-12 85 Steet', '37-12 84 Avenu', '37-12 84th Rd', '37-12 84th St Astoria', '3712 st', '37 12']) {
+    assert.equal(addressMatches(typed, BLDG), false, typed);
+  }
+  assert.equal(addressMatches('37-12 84 Steet', '37-12 84th Avenue, Queens'), false, 'a misspelled street is not an avenue');
+});
+
 test('codes: shaped XXX-XXX from the safe alphabet, unique across the store, input ignores case, spaces and dashes', () => {
   assert.equal(normalizeCode(' k7p 4qx '), 'K7P4QX');
   assert.equal(normalizeCode('tn2-8rd'), 'TN28RD');
@@ -93,6 +106,21 @@ test('enter: tenant, owner and pro codes open the right private link', async (t)
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'HQ4-7KM' })).status, 404);
 });
 
+test('enter: loosely typed addresses open the page; a near-miss address with the right code gets the plain 404', async (t) => {
+  const s = await start(t);
+  const b = s.building;
+  const maya = await s.send('/api/enter', { role: 'tenant', address: '37 12 84 st', code: 'tn2 8rd' });
+  assert.equal(maya.status, 200);
+  assert.equal((await maya.json()).link, `/t/${b.units[1].token}`);
+  const ortiz = await s.send('/api/enter', { role: 'owner', address: '37-12 84 Steet', code: 'HQ4 7KM' });
+  assert.equal(ortiz.status, 200);
+  assert.equal((await ortiz.json()).link, `/o/${b.ownerToken}`);
+  const nearMiss = await s.send('/api/enter', { role: 'tenant', address: '37-14 84th St', code: 'TN2-8RD' });
+  const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '37 12 84 st', code: 'ZZZ-ZZZ' });
+  assert.equal(nearMiss.status, 404);
+  assert.deepEqual(await nearMiss.json(), await wrongCode.json(), 'wrong address and wrong code look the same');
+});
+
 test('enter: a wrong code and a wrong address get the same 404; bad input gets a 400', async (t) => {
   const s = await start(t);
   const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'ZZZ-ZZZ' });
@@ -101,7 +129,7 @@ test('enter: a wrong code and a wrong address get the same 404; bad input gets a
   assert.equal(wrongAddress.status, 404);
   const [a, b] = [await wrongCode.json(), await wrongAddress.json()];
   assert.deepEqual(a, b);
-  assert.match(a.error, /could not find that address and code together/);
+  assert.match(a.error, /couldn't match that address and code\. Codes look like K7P-4QX/);
   assert.doesNotMatch(JSON.stringify(a), /ZZZ|TN2|37-12|84th/, 'the answer repeats nothing typed');
   assert.deepEqual(await (await s.send('/api/enter', { role: 'landlord', address: 'x', code: 'x' })).json(), { error: 'Pick who you are.' });
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: ' - ' })).status, 400);
