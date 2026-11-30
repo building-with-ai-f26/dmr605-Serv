@@ -61,7 +61,7 @@ export function readConfig(env = process.env) {
   };
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const MAX_BODY = 4 * 1024 * 1024; // room for one phone photo, downsized in the browser
 
 function sendJson(res, status, body) {
@@ -539,7 +539,9 @@ export function createApp(config, deps = {}) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         return res.end('Not found');
       }
-      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', ...PRIVATE_HEADERS });
+      // Fonts never change under the same name and hold nothing private, so browsers may keep them for a year.
+      const cache = path.extname(file) === '.woff2' ? { 'Cache-Control': 'public, max-age=31536000, immutable' } : {};
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', ...PRIVATE_HEADERS, ...cache });
       fs.createReadStream(file).pipe(res);
     } catch (err) {
       if (res.headersSent) return res.end();

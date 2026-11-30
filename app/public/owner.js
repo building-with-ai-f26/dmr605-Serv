@@ -69,7 +69,11 @@ function offerCard(r) {
     orderStrip(r),
     el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
     el('h3', { text: r.triage.summary, 'data-private': '' }),
-    el('div', { class: 'price-row' }, [el('span', { class: 'price', text: money(item.priceUsd) }), el('span', { class: 'price-note', text: 'fixed price, no surprises' })]),
+    el('div', { class: 'price-row' }, [
+      el('span', { class: 'price', text: money(item.priceUsd) }),
+      el('span', { class: 'price-note', text: 'fixed price, no surprises' }),
+      r.decision?.choice === 'approve' ? el('span', { class: 'stamp', 'aria-hidden': 'true', text: 'Approved' }) : null,
+    ]),
     el('p', { class: 'job', text: item.label }),
     el('p', { class: 'small', text: `${pro.name} · ${pro.nextOpening}` }),
   ]);
