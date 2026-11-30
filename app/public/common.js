@@ -1,4 +1,4 @@
-// Helpers shared by the owner, tenant and staff pages.
+// Helpers shared by the front door and the owner, tenant, pro and staff pages.
 // All text from tenants, owners or the AI goes in with textContent, never as HTML.
 
 window.$ = (id) => document.getElementById(id);
@@ -38,7 +38,7 @@ window.when = function when(iso) {
 
 window.URGENCY = { life_safety: 'Emergency', urgent: 'Urgent', routine: 'Routine' };
 
-/** The page's private link token: the second part of /o/<token> or /t/<token>. */
+/** The page's private link token: the second part of /o/<token>, /t/<token> or /p/<token>. */
 window.linkToken = () => location.pathname.split('/')[2] || '';
 
 /** A page for a link that does not work. Says so without hinting whether the link ever existed. */
@@ -55,9 +55,24 @@ window.announce = function announce(text) {
   live.textContent = text;
 };
 
+// Line icons drawn for Serv. Fixed markup written here, never built from anyone's text.
+const ICON_PATHS = {
+  // A two-family house: gable roof, two floors, a stoop.
+  house: '<path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M5 14.5h14"/><path d="M10 20v-3.5h4V20"/><path d="M8 11.5h2M14 11.5h2"/>',
+  door: '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3.5 21h17"/><circle cx="15" cy="12.5" r="1"/><path d="M9 7h6"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.3 11.7 8.7-8.7"/><path d="m16.5 6.5 2.8 2.8"/><path d="m14.2 8.8 2 2"/><circle cx="8" cy="15" r="1.2"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.4-3.4a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+};
+window.icon = function icon(name, size = 24) {
+  const span = document.createElement('span');
+  span.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
+  return span.firstChild;
+};
+
 window.header = function header(note) {
   return el('div', { class: 'bar-in' }, [
-    el('span', { class: 'logo' }, [el('span', { class: 'logo-mark', text: 'S' }), document.createTextNode('Serv')]),
+    el('a', { class: 'logo', href: '/', 'aria-label': 'Serv home' }, [el('span', { class: 'logo-mark' }, [icon('house')]), document.createTextNode('Serv')]),
     el('span', { class: 'bar-note', text: note || '' }),
   ]);
 };
