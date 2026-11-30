@@ -16,7 +16,11 @@ function jobCard(job) {
     ]),
     el('h3', { text: job.label }),
     el('p', { class: 'where', 'data-private': '' }, [document.createTextNode(`${String(job.address || '').split(',')[0]} · Unit ${job.unit}`)]),
-    el('div', { class: 'price-row' }, [el('span', { class: 'price', text: money(job.priceUsd) }), el('span', { class: 'price-note', text: 'set price, approved by the owner' })]),
+    el('div', { class: 'price-row' }, [
+      el('span', { class: 'price', text: money(job.priceUsd) }),
+      el('span', { class: 'price-note', text: 'set price, approved by the owner' }),
+      el('span', { class: 'stamp', 'aria-hidden': 'true', text: 'Approved' }),
+    ]),
     job.message ? el('p', { class: 'quote', 'data-private': '', text: `“${job.message}”` }) : null,
     el('p', { class: 'small', text: 'The tenant’s own words.' }),
     el('details', {}, [
@@ -44,7 +48,7 @@ function render({ pro, jobs }) {
     el('div', { class: 'facts' }, [
       el('div', { class: 'fact' }, [el('b', { text: String(jobs.length) }), el('span', { text: jobs.length === 1 ? 'approved job' : 'approved jobs' })]),
       el('div', { class: 'fact' }, [el('b', { text: money(total) }), el('span', { text: 'at set prices' })]),
-      el('div', { class: 'fact' }, [el('b', { text: pro.nextOpening || '—', style: 'font-size:15px;font-family:var(--font);line-height:1.3;padding-top:4px' }), el('span', { text: 'next opening' })]),
+      el('div', { class: 'fact' }, [el('b', { text: pro.nextOpening || '—', style: 'font-size:15px;font-family:var(--font);letter-spacing:0;line-height:1.3;padding-top:4px' }), el('span', { text: 'next opening' })]),
     ]),
     el('h2', { class: 'section-title' }, [document.createTextNode('Your jobs'), jobs.length ? el('span', { class: 'count', text: String(jobs.length) }) : null]),
   ];

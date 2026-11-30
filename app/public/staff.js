@@ -1,4 +1,4 @@
-// The staff page: sign in, add buildings and pros, copy private links and access codes, keep each building's file,
+// The staff page: sign in, add buildings and pros, review pro applicants, copy private links and access codes, keep each building's file,
 // watch the queue.
 // No analytics here.
 
@@ -215,9 +215,71 @@ function addProForm() {
   return form;
 }
 
+// ---- Applicants: pros who applied at /join. Approving puts them on the bench with a code and a link. ----
+const APP_STATUS = { new: ['New', 'waiting'], approved: ['Approved', 'approved'], declined: ['Declined', ''] };
+let justApproved = null; // the application id approved on this screen, to point at the new code
+
+function applicantCard(a) {
+  const [label, cls] = APP_STATUS[a.status] ?? [a.status, ''];
+  const row = (k, v) => (v === '' || v === null || v === undefined ? null : el('div', {}, [el('dt', { text: k }), el('dd', {}, [v])]));
+  const parts = [
+    el('div', { class: 'building-head' }, [
+      el('div', {}, [el('h3', { text: a.name }), el('p', { class: 'small', text: `Applied ${when(a.createdAt)}` })]),
+      el('div', { class: 'tags' }, [el('span', { class: 'tag trade', text: a.trade }), el('span', { class: `tag ${cls}`, text: label })]),
+    ]),
+    el('dl', { class: 'kv' }, [
+      row('Phone', a.phone && el('a', { href: `tel:${a.phone.replace(/[^\d+]/g, '')}`, text: a.phone })),
+      row('Email', a.email && el('a', { href: `mailto:${a.email}`, text: a.email })),
+      row('License', a.license || 'None given'),
+      row('Works in', a.neighborhoods),
+      row('Experience', `${a.years} ${a.years === 1 ? 'year' : 'years'}`),
+      row('Consent', a.consent ? 'May contact and check license' : 'No'),
+    ]),
+    a.note ? el('p', { class: 'quote', text: `“${a.note}”` }) : null,
+  ];
+
+  if (a.status === 'new') {
+    const licensed = el('input', { maxLength: 120, autocomplete: 'off', value: a.license, placeholder: 'NYC master plumber on file' });
+    const error = el('p', { class: 'error', role: 'alert', hidden: true });
+    const approve = el('button', { class: 'btn primary', type: 'button', text: 'Approve and add to bench' });
+    const decline = el('button', { class: 'btn', type: 'button', text: 'Decline' });
+    const act = async (path, body) => {
+      error.hidden = true;
+      approve.disabled = decline.disabled = true;
+      try {
+        await post(path, body);
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+        approve.disabled = decline.disabled = false;
+      }
+    };
+    approve.addEventListener('click', () => { justApproved = a.id; act(`/api/staff/applications/${a.id}/approve`, { licensed: licensed.value }); });
+    decline.addEventListener('click', () => act(`/api/staff/applications/${a.id}/decline`, {}));
+    parts.push(
+      el('label', { class: 'field' }, [document.createTextNode('License or insurance Serv checked'), licensed, el('span', { class: 'help', text: 'Shown to owners with each offer. Check it before approving.' })]),
+      el('div', { class: 'actions' }, [approve, decline]),
+      error,
+    );
+  } else if (a.status === 'approved') {
+    const pro = state.bench.find((p) => p.id === a.proId);
+    if (pro) {
+      if (justApproved === a.id) parts.push(el('p', { class: 'notice', role: 'status', text: `${pro.name} is on the bench. Send them this code or link. Only to them.` }));
+      parts.push(el('p', { class: 'section-title', text: 'Pro code and link', style: 'margin:12px 0 4px' }), codeRow(pro.code), linkRow('Link', `/p/${pro.token}`));
+    } else parts.push(el('p', { class: 'small', text: 'Approved. This pro is no longer on the bench.' }));
+  }
+  return el('article', { class: `card applicant${a.status === 'new' ? '' : ' decided'}` }, parts);
+}
+
+function applicantsView() {
+  const apps = state.applications ?? [];
+  if (!apps.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No applications yet' }), document.createTextNode('Pros who apply at /join appear here for review.')]);
+  return el('div', { class: 'grid two' }, apps.map(applicantCard));
+}
+
 function render() {
   $('bar').replaceChildren(header('Staff'));
-  const tabs = [['buildings', `Buildings (${state.buildings.length})`], ['queue', `Reports (${state.requests.length})`], ['bench', `Bench (${state.bench.length})`]];
+  const tabs = [['buildings', `Buildings (${state.buildings.length})`], ['queue', `Reports (${state.requests.length})`], ['bench', `Bench (${state.bench.length})`], ['applicants', `Applicants (${(state.applications ?? []).filter((a) => a.status === 'new').length})`]];
   const nav = el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, label]) => {
     const t = el('button', { class: 'tab', role: 'tab', 'aria-selected': String(tab === id), text: label, type: 'button' });
     t.addEventListener('click', () => { tab = id; render(); });
@@ -230,6 +292,7 @@ function render() {
   if (tab === 'buildings') {
     parts.push(el('div', { class: 'grid two' }, [el('div', { class: 'grid' }, state.buildings.length ? state.buildings.map(buildingCard) : [el('div', { class: 'card empty' }, [el('strong', { text: 'No buildings yet' }), document.createTextNode('Add the first one with the form.')])]), addBuildingForm()]));
   } else if (tab === 'queue') parts.push(queue());
+  else if (tab === 'applicants') parts.push(applicantsView());
   else parts.push(benchView());
 
   if (state.hosted === false) {
@@ -241,6 +304,8 @@ function render() {
   out.addEventListener('click', async () => { await api('/api/staff/logout', {}); signIn(); });
   parts.push(out);
   $('page').replaceChildren(...parts);
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  nav.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 load().catch((err) => $('page').replaceChildren(el('p', { class: 'error', text: err.message })));

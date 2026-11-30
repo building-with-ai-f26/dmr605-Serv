@@ -154,7 +154,7 @@ const DEMO_BENCH = [
 
 /** A new document. Demo data is for laptops and tests only: a hosted app starts empty, so no made-up building reaches an owner. */
 export function seed({ demo = true } = {}) {
-  return { buildings: demo ? [demoBuilding()] : [], bench: demo ? DEMO_BENCH.map((p) => ({ ...p, token: newToken() })) : [], requests: [], aiCalls: null };
+  return { buildings: demo ? [demoBuilding()] : [], bench: demo ? DEMO_BENCH.map((p) => ({ ...p, token: newToken() })) : [], requests: [], applications: [], aiCalls: null };
 }
 
 /**
@@ -175,6 +175,7 @@ export function migrate(db, report = {}) {
   }
   db.bench ??= [];
   db.requests ??= [];
+  db.applications ??= [];
   const taken = codesIn(db);
   for (const b of db.buildings) {
     b.ownerToken ||= newToken();
@@ -245,6 +246,73 @@ export function addPro(db, input) {
   const pro = { id: `pro-${crypto.randomBytes(4).toString('hex')}`, name, trade: input.trade, blocksAway: Math.round(blocks), nextOpening, licensed, code: newCode(db), token: newToken() };
   db.bench.push(pro);
   return pro;
+}
+
+// ---- Pros who apply to join: kept for staff to review, never shown to tenants, owners or pros ----
+export const APPLICATION_STATUSES = ['new', 'approved', 'declined'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const fieldError = (message, field) => Object.assign(new Error(message), { field });
+
+/**
+ * Checks a pro's application from /join and adds it to `db.applications` with status 'new'.
+ * Throws an Error with a message a person can act on, and `field` naming the box to fix.
+ */
+export function addApplication(db, input, now = new Date()) {
+  const name = clean(input.name, 60);
+  if (name.length < 2) throw fieldError('Enter your name, for example Rosa Martinez.', 'name');
+  if (!TRADES.includes(input.trade)) throw fieldError('Pick your trade.', 'trade');
+  const phone = clean(input.phone, 30);
+  const email = clean(input.email, 120);
+  if (!phone && !email) throw fieldError('Give a phone number or an email so Serv can reach you.', 'phone');
+  if (phone && (!/^[\d\s()+.-]+$/.test(phone) || phone.replace(/\D/g, '').length < 10)) throw fieldError('Check the phone number. Include the area code, like 718 555 0142.', 'phone');
+  if (email && !EMAIL.test(email)) throw fieldError('That email does not look right. Check it, or leave it empty and give a phone number.', 'email');
+  const license = clean(input.license, 120);
+  const neighborhoods = clean(input.neighborhoods, 200);
+  if (neighborhoods.length < 2) throw fieldError('List the neighborhoods you work in, for example Jackson Heights, Elmhurst.', 'neighborhoods');
+  const rawYears = typeof input.years === 'string' ? input.years.trim() : input.years;
+  const years = rawYears === '' || rawYears === undefined || rawYears === null ? NaN : Number(rawYears);
+  if (!Number.isInteger(years) || years < 0 || years > 70) throw fieldError('Years of experience should be a whole number from 0 to 70.', 'years');
+  const rawNote = typeof input.note === 'string' ? input.note.trim() : '';
+  if (rawNote.length > 500) throw fieldError('Keep the note under 500 characters.', 'note');
+  if (input.consent !== true) throw fieldError('Check the box so Serv can contact you and check your license.', 'consent');
+  const application = {
+    id: `app-${crypto.randomBytes(4).toString('hex')}`,
+    createdAt: now.toISOString(),
+    status: 'new',
+    name,
+    trade: input.trade,
+    phone,
+    email,
+    license,
+    neighborhoods,
+    years,
+    note: rawNote.replace(/[ \t]+/g, ' '),
+    consent: true,
+  };
+  db.applications.push(application);
+  return application;
+}
+
+/**
+ * Staff approve an application: the pro joins the bench the same way as "Add a pro" (a code and a link), 10 blocks
+ * away until staff know better. `licensed` is what Serv checked; it defaults to the number the pro gave.
+ */
+export function approveApplication(db, id, { licensed } = {}, now = new Date()) {
+  const app = db.applications.find((a) => a.id === id);
+  if (!app) throw Object.assign(new Error('No such application.'), { status: 404 });
+  if (app.status !== 'new') throw Object.assign(new Error(`This application was already ${app.status}.`), { status: 409 });
+  const pro = addPro(db, { name: app.name, trade: app.trade, licensed: clean(licensed, 120) || app.license, blocksAway: 10, nextOpening: '' });
+  Object.assign(app, { status: 'approved', decidedAt: now.toISOString(), proId: pro.id });
+  return { application: app, pro };
+}
+
+/** Staff decline an application. It stays on file, marked declined. */
+export function declineApplication(db, id, now = new Date()) {
+  const app = db.applications.find((a) => a.id === id);
+  if (!app) throw Object.assign(new Error('No such application.'), { status: 404 });
+  if (app.status !== 'new') throw Object.assign(new Error(`This application was already ${app.status}.`), { status: 409 });
+  Object.assign(app, { status: 'declined', decidedAt: now.toISOString() });
+  return app;
 }
 
 export const findPro = (db, token) => db.bench.find((p) => p.token === token) ?? null;

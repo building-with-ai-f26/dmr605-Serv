@@ -230,3 +230,25 @@ test('demo links (laptop) include the codes', async (t) => {
   assert.deepEqual(body.buildings[0].units.map((u) => u.code), ['TN2-4XB', 'TN2-8RD']);
   assert.deepEqual(body.pros.map((p) => p.code), ['PR5-R2S', 'PR5-D3V', 'PR5-A6K', 'PR5-P8T']);
 });
+
+test('fonts: every font the stylesheet names is served as font/woff2 with a long cache, with its license, and small', async (t) => {
+  const s = await start(t);
+  const css = await (await fetch(`${s.base}/style.css`)).text();
+  const urls = [...css.matchAll(/url\((\/fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 3, 'the stylesheet names the display, body and mono fonts');
+  let bytes = 0;
+  for (const u of urls) {
+    const res = await fetch(s.base + u);
+    assert.equal(res.status, 200, u);
+    assert.equal(res.headers.get('content-type'), 'font/woff2', u);
+    assert.match(res.headers.get('cache-control'), /max-age=31536000/, u);
+    bytes += (await res.arrayBuffer()).byteLength;
+  }
+  assert.ok(bytes < 150 * 1024, `fonts weigh ${Math.round(bytes / 1024)} KB, keep them under 150 KB`);
+  const fontDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'public', 'fonts');
+  const licenses = fs.readdirSync(fontDir).filter((f) => f.endsWith('-OFL.txt'));
+  assert.equal(licenses.length, urls.length, 'one OFL license per font');
+  for (const f of licenses) assert.match(fs.readFileSync(path.join(fontDir, f), 'utf8'), /SIL Open Font License/);
+  // Pages still never get cached.
+  assert.equal((await fetch(`${s.base}/`)).headers.get('cache-control'), 'no-store');
+});

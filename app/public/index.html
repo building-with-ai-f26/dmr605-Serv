@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#fbf8f1" />
   <title>Serv · the super for small buildings</title>
+  <link rel="preload" href="/fonts/fraunces-v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/instrument-sans-v1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/style.css" />
   <script src="/config.js"></script>
   <script src="/analytics.js"></script>
@@ -15,19 +17,20 @@
   <main class="page" id="page">
     <div class="hero front">
       <!-- A Queens two-family house: gable roof, two floors, two front doors, a stoop. -->
-      <svg class="house" viewBox="0 0 320 132" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <svg class="house" viewBox="0 0 320 138" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M4 128h312" />
+        <path class="ground" d="M4 135h312" />
         <path d="M30 128v-22M30 106c-10 0-14-8-14-15s6-14 14-14 14 7 14 14-4 15-14 15z" />
         <path d="M100 128V50h120v78" />
         <path d="M92 54 160 10l68 44" />
         <path d="M100 50h120" opacity=".5" />
         <circle cx="160" cy="34" r="7" />
-        <rect x="112" y="60" width="22" height="26" rx="1" /><path d="M112 73h22" opacity=".5" />
+        <rect class="lit" x="112" y="60" width="22" height="26" rx="1" /><path d="M112 73h22" opacity=".5" />
         <rect x="149" y="60" width="22" height="26" rx="1" /><path d="M149 73h22" opacity=".5" />
-        <rect x="186" y="60" width="22" height="26" rx="1" /><path d="M186 73h22" opacity=".5" />
+        <rect class="lit" x="186" y="60" width="22" height="26" rx="1" /><path d="M186 73h22" opacity=".5" />
         <path d="M100 94h120" />
         <path d="M112 100h60l-4 7h-52z" />
-        <rect x="120" y="107" width="16" height="21" /><rect x="148" y="107" width="16" height="21" />
+        <rect class="lit" x="120" y="107" width="16" height="21" /><rect class="lit" x="148" y="107" width="16" height="21" />
         <rect x="186" y="104" width="22" height="18" rx="1" />
         <path d="M114 128v-4h56v4" /><path d="M118 124v-3h48v3" />
         <path d="M262 128V70M256 70h12" /><path d="M262 82c8-2 14 2 14 2" opacity=".6" />
@@ -73,6 +76,25 @@
 
       <fieldset id="details" hidden class="ph-no-capture" style="margin-top:22px">
         <legend class="steps-head"><span class="step-no" aria-hidden="true">2</span><span id="details-title">Your building</span></legend>
+        <div id="pro-choice" hidden>
+          <div class="roles" role="radiogroup" aria-label="New to Serv, or already on the bench?">
+            <label class="role compact" data-ph="pro-apply">
+              <input type="radio" name="promode" value="apply" />
+              <span class="role-text"><strong>Apply to join Serv</strong><span>New to Serv? No code needed.</span></span>
+              <span class="role-dot" aria-hidden="true"></span>
+            </label>
+            <label class="role compact" data-ph="pro-code">
+              <input type="radio" name="promode" value="code" />
+              <span class="role-text"><strong>I already have a pro code</strong><span>Open the jobs owners approved for you.</span></span>
+              <span class="role-dot" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="apply-box" id="apply-box">
+            <p>Tell Serv your trade and where you work. It takes about two minutes. A person at Serv reviews every pro before sending them work.</p>
+            <a class="btn primary big block" id="apply-go" href="/join">Start my application <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div id="door-part">
         <label class="field" id="address-field">Street address
           <span class="addr-wrap">
             <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="37-12 84th Street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
@@ -90,6 +112,7 @@
         <p class="wake" id="wake" role="status" hidden></p>
         <p class="error" id="error" role="alert" hidden></p>
         <p class="stuck" id="stuck" hidden>Still stuck? Ask your landlord or whoever gave you the code to resend it.</p>
+        </div>
       </fieldset>
     </form>
 
@@ -114,7 +137,7 @@
     const ROLE = {
       tenant: { title: 'Your building and unit', code: 'Unit code', help: 'Your unit code is on the Serv notice posted in your building. Can’t find it? Ask your owner.' },
       owner: { title: 'Your building', code: 'Owner code', help: 'Your owner code came from Serv when your building joined. Lost it? Ask Serv.' },
-      pro: { title: 'Your pro code', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
+      pro: { title: 'New to Serv?', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
     };
 
     // "Remember me" keeps only the page link and its label on this phone, never the code.
@@ -143,6 +166,27 @@
     });
 
 
+    // GeoSearch names streets in capitals ("37-12 84 STREET"). People write "37-12 84th Street".
+    const STREET_WORDS = /^(street|st|avenue|ave|road|rd|place|pl|drive|dr|lane|ln|terrace|ter|court|ct|boulevard|blvd|way|parkway|pkwy|walk|crescent|loop)$/i;
+    const ordinal = (n) => {
+      const v = Number(n) % 100;
+      return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][Number(n) % 10] || 'th');
+    };
+    const titleWord = (w) => w.toLowerCase().replace(/(^|[-'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
+    function streetName(name) {
+      const words = String(name).trim().split(/\s+/);
+      return words.map((w, i) => {
+        if (/^\d+$/.test(w) && i > 0 && STREET_WORDS.test(words[i + 1] || '')) return ordinal(w);
+        return /\d/.test(w) ? w.toLowerCase() : titleWord(w);
+      }).join(' ');
+    }
+    // One suggestion: what goes in the box ("37-12 84th Street, Queens"), and a quieter line with the neighborhood and ZIP.
+    function suggestion(p) {
+      const street = streetName(p.name);
+      const sub = `${[p.neighbourhood, p.borough].filter(Boolean).join(', ')} ${p.postalcode || ''}`.trim();
+      return { street, sub, value: p.borough ? `${street}, ${p.borough}` : street };
+    }
+
     // Address suggestions from NYC Planning's free GeoSearch (no key). Typing still works if it is slow or down.
     (function addressSuggest() {
       const input = $('address');
@@ -152,15 +196,18 @@
       let timer = null;
       let ctrl = null;
       const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
-      const choose = (i) => { if (!items[i]) return; input.value = items[i]; close(); $('code').focus(); };
+      const choose = (i) => { if (!items[i]) return; input.value = items[i].value; close(); $('code').focus(); };
       const mark = (i) => {
         active = i;
         [...list.children].forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
         if (i >= 0) input.setAttribute('aria-activedescendant', `addr-opt-${i}`);
       };
       function render() {
-        list.replaceChildren(...items.map((text, i) => {
-          const li = el('li', { id: `addr-opt-${i}`, text, 'aria-selected': 'false' });
+        list.replaceChildren(...items.map((item, i) => {
+          const li = el('li', { id: `addr-opt-${i}`, 'aria-selected': 'false' }, [
+            el('span', { class: 'addr-main', text: item.street }),
+            item.sub ? el('span', { class: 'addr-sub', text: item.sub }) : null,
+          ]);
           li.setAttribute('role', 'option');
           li.addEventListener('mousedown', (e) => { e.preventDefault(); choose(i); });
           return li;
@@ -177,9 +224,13 @@
           const res = await fetch(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(text)}`, { signal: ctrl.signal });
           const data = await res.json();
           const seen = new Set();
+          // House numbers that start with what was typed come first; otherwise GeoSearch's order stands.
+          const typed = (text.match(/^[\d-]+/) || [''])[0].replace(/-/g, '');
+          const first = (p) => (typed && String(p.housenumber).replace(/-/g, '').startsWith(typed) ? 0 : 1);
           items = (data.features || []).map((f) => f.properties || {}).filter((p) => p.housenumber && p.name)
-            .map((p) => (p.borough ? `${p.name}, ${p.borough}` : p.name))
-            .filter((t) => !seen.has(t) && seen.add(t)).slice(0, 5);
+            .map((p, n) => ({ p, n })).sort((a, b) => first(a.p) - first(b.p) || a.n - b.n)
+            .map(({ p }) => suggestion(p))
+            .filter((s) => !seen.has(s.value) && seen.add(s.value)).slice(0, 5);
           if (document.activeElement === input) render();
         } catch { items = []; close(); }
         finally { clearTimeout(stop); }
@@ -211,12 +262,14 @@
       $('details').hidden = false;
       $('details-title').textContent = r.title;
       $('address-field').hidden = role === 'pro';
+      $('pro-choice').hidden = role !== 'pro';
+      if (role === 'pro') showProMode();
       $('code-label').textContent = r.code;
       $('code-help').textContent = r.help;
       if (changed) { showError(''); misses = 0; $('stuck').hidden = true; }
       if (focus) {
         $('details').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        (role === 'pro' ? $('code') : $('address')).focus({ preventScroll: true });
+        (role === 'pro' ? document.querySelector('input[name=promode]:checked') : $('address')).focus({ preventScroll: true });
       }
       return changed;
     }
@@ -228,6 +281,24 @@
       // Tapping the role that is already checked fires no "change": open step 2 anyway.
       input.addEventListener('click', () => { if (input.checked && $('details').hidden) showRole(input, { focus: true }); });
     });
+    // A pro picks: apply to join (the default, no code needed), or type the code Serv sent.
+    // Someone this phone remembers as a pro starts on the code.
+    function proMode() { return document.querySelector('input[name=promode]:checked')?.value || 'apply'; }
+    function showProMode() {
+      if (!document.querySelector('input[name=promode]:checked')) {
+        document.querySelector(`input[name=promode][value=${saved?.link.startsWith('/p/') ? 'code' : 'apply'}]`).checked = true;
+      }
+      const applying = proMode() === 'apply';
+      $('apply-box').hidden = !applying;
+      $('door-part').hidden = applying;
+      $('details-title').textContent = applying ? 'New to Serv?' : 'Your pro code';
+    }
+    document.querySelectorAll('input[name=promode]').forEach((input) => input.addEventListener('change', () => {
+      showProMode();
+      showError('');
+      if (proMode() === 'code') $('code').focus();
+    }));
+
     function restore() {
       const checked = document.querySelector('input[name=role]:checked');
       if (checked) showRole(checked);
@@ -249,6 +320,7 @@
       e.preventDefault();
       const go = $('go');
       if (go.disabled || !role) return;
+      if (role === 'pro' && proMode() === 'apply') return location.assign('/join');
       const address = $('address').value.trim();
       const code = $('code').value.trim();
       if (role !== 'pro' && !address) { showError('Type the street address of the building.'); return $('address').focus(); }
