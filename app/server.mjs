@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { PRICE_LIST } from './pricelist.mjs';
-import { createStore, openStore, addBuilding, addFileNote, addPro, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
+import { PRICE_LIST, TRADES } from './pricelist.mjs';
+import { createStore, openStore, addBuilding, addFileNote, addPro, addApplication, approveApplication, declineApplication, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
 import { triage, TriageError } from './triage.mjs';
 import { FALLBACK_REPLY, guardReply, withoutPrices } from './replycheck.mjs';
 import { propose, decide, DECISIONS } from './dispatch.mjs';
@@ -242,6 +242,41 @@ export function createApp(config, deps = {}) {
     return [200, found];
   }
 
+  // ---- Pros apply to join: POST /api/apply. Staff review every application; nothing here opens a page. ----
+  const APPLY_PER_CALLER_PER_HOUR = 3;
+  const APPLY_PER_DAY = 100;
+  let applyTries = [];
+
+  async function apply(req) {
+    const body = await readJson(req);
+    // Counted per caller and across everyone, before anything is checked, so a flood cannot fill the staff list.
+    // Only accepted applications count: someone fixing a typo is never locked out.
+    const now = Date.now();
+    const who = clientOf(req);
+    applyTries = applyTries.filter((t) => now - t.at < 86_400_000);
+    if (applyTries.filter((t) => t.who === who && now - t.at < 3_600_000).length >= APPLY_PER_CALLER_PER_HOUR) {
+      return [429, { error: 'Serv already has your application. We\'ll reach out within a few days. To change something, apply again in an hour.' }];
+    }
+    if (applyTries.length >= APPLY_PER_DAY) return [429, { error: 'Serv has had a lot of applications today. Please try again tomorrow.' }];
+    // A hidden box people never see. Bots fill it: they get the same thanks, and nothing is kept.
+    const bot = typeof body.website === 'string' && body.website.trim() !== '';
+    if (!bot) {
+      try {
+        addApplication(store.db, body);
+      } catch (err) {
+        if (err.status) throw err;
+        return [400, { error: err.message, field: err.field }];
+      }
+      await store.save();
+    }
+    applyTries.push({ at: now, who });
+    return [201, { ok: true }];
+  }
+
+  /** Applications for staff: new ones first, then newest first. */
+  const staffApplications = () =>
+    [...(store.db.applications ?? [])].sort((a, b) => (b.status === 'new') - (a.status === 'new') || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
   function staffState() {
     const { buildings, bench, requests } = store.db;
     return {
@@ -252,6 +287,7 @@ export function createApp(config, deps = {}) {
       bench,
       buildings: buildings.map((b) => ({ ...b, openRequests: requests.filter((r) => r.buildingId === b.id && r.proposal.kind === 'offer' && !r.decision).length })),
       requests: requests.map((r) => ({ ...ownerRequest(r), address: buildingOf(r)?.address ?? '' })).reverse(),
+      applications: staffApplications(),
     };
   }
 
@@ -322,6 +358,15 @@ export function createApp(config, deps = {}) {
     if (area === 'enter' && !token && req.method === 'POST') {
       const [status, body] = await enter(req);
       return sendJson(res, status, body);
+    }
+
+    // ---- Pros apply to join: GET /api/apply (the form's trades), POST /api/apply ----
+    if (area === 'apply' && !token) {
+      if (req.method === 'GET') return sendJson(res, 200, { trades: TRADES });
+      if (req.method === 'POST') {
+        const [status, body] = await apply(req);
+        return sendJson(res, status, body);
+      }
     }
 
     // ---- Pro: /api/pro/<pro link> ----
@@ -424,6 +469,19 @@ export function createApp(config, deps = {}) {
         await store.save();
         return sendJson(res, 201, staffState());
       }
+      const decision = sub.match(/^applications\/([a-z0-9-]+)\/(approve|decline)$/);
+      if (req.method === 'POST' && decision) {
+        const body = await readJson(req);
+        let pro = null;
+        try {
+          if (decision[2] === 'approve') ({ pro } = approveApplication(store.db, decision[1], { licensed: body.licensed }));
+          else declineApplication(store.db, decision[1]);
+        } catch (err) {
+          return sendJson(res, err.status ?? 400, { error: err.message });
+        }
+        await store.save();
+        return sendJson(res, 200, { ...staffState(), ...(pro && { pro: { id: pro.id, name: pro.name, code: pro.code, link: `/p/${pro.token}` } }) });
+      }
       if (req.method === 'POST' && sub === 'reset') {
         if (config.hosted) return sendJson(res, 403, { error: 'Reset is turned off on the hosted app.' });
         await store.reset();
@@ -446,7 +504,7 @@ export function createApp(config, deps = {}) {
   // Behind a host's proxy the caller's address is the first entry of X-Forwarded-For; on a laptop it is the socket's.
   const clientOf = (req) => (config.hosted && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
 
-  const PAGES = { o: 'owner.html', t: 'tenant.html', p: 'pro.html', staff: 'staff.html' };
+  const PAGES = { o: 'owner.html', t: 'tenant.html', p: 'pro.html', staff: 'staff.html', join: 'join.html' };
   const PRIVATE_HEADERS = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' };
 
   return http.createServer(async (req, res) => {
@@ -474,7 +532,7 @@ export function createApp(config, deps = {}) {
       }
 
       // Private pages: /o/<owner link>, /t/<unit link>, /p/<pro link>, /staff. The page asks the API for its data.
-      const privateMatch = url.pathname.match(/^\/(o|t|p)\/[^/]+\/?$/) || (url.pathname === '/staff' || url.pathname === '/staff/' ? ['', 'staff'] : null);
+      const privateMatch = url.pathname.match(/^\/(o|t|p)\/[^/]+\/?$/) || url.pathname.match(/^\/(staff|join)\/?$/);
       const rel = privateMatch ? PAGES[privateMatch[1]] : url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
       const file = path.join(publicDir, path.normalize(rel));
       if (!file.startsWith(publicDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {

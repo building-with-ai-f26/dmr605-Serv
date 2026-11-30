@@ -264,3 +264,26 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .addr-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line-strong, #d8d2c4); border-radius: 12px; box-shadow: var(--shadow); }
 .addr-list li { min-height: 44px; display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; font-weight: 500; cursor: pointer; }
 .addr-list li:hover, .addr-list li[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-ink); }
+
+/* ---- Pros: apply or sign in (front door), the application (/join), applicants (staff) ---- */
+.role.compact { grid-template-columns: minmax(0, 1fr) 22px; min-height: 64px; }
+.role.compact .role-text strong { font-size: 17px; }
+.apply-box { margin-top: 14px; }
+.apply-box p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.contact { margin-bottom: 4px; }
+.contact legend { font-size: 14px; font-weight: 650; padding: 0; }
+.contact > .help { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+.field [aria-invalid="true"], .check input[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
+.consent { align-items: flex-start; margin: 4px 0 14px; line-height: 1.4; }
+.consent input { margin-top: 1px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.done { text-align: center; padding: 28px 18px; border: 2px solid var(--brand); }
+.done h2 { font-size: 26px; margin: 10px 0 6px; }
+.done p { color: var(--muted); margin-bottom: 18px; }
+.done-mark { display: block; width: 48px; height: 48px; margin: 0 auto; border-radius: 50%; background: var(--ok-soft); position: relative; }
+.done-mark::after { content: ""; position: absolute; left: 17px; top: 12px; width: 10px; height: 18px; border: solid var(--ok); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.applicant .kv div { grid-template-columns: 110px minmax(0, 1fr); }
+.applicant .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.applicant .field { margin: 12px 0 10px; }
+.applicant.decided { box-shadow: none; }
+.applicant .notice { margin-top: 12px; }

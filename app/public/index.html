@@ -73,6 +73,25 @@
 
       <fieldset id="details" hidden class="ph-no-capture" style="margin-top:22px">
         <legend class="steps-head"><span class="step-no" aria-hidden="true">2</span><span id="details-title">Your building</span></legend>
+        <div id="pro-choice" hidden>
+          <div class="roles" role="radiogroup" aria-label="New to Serv, or already on the bench?">
+            <label class="role compact" data-ph="pro-apply">
+              <input type="radio" name="promode" value="apply" />
+              <span class="role-text"><strong>Apply to join Serv</strong><span>New to Serv? No code needed.</span></span>
+              <span class="role-dot" aria-hidden="true"></span>
+            </label>
+            <label class="role compact" data-ph="pro-code">
+              <input type="radio" name="promode" value="code" />
+              <span class="role-text"><strong>I already have a pro code</strong><span>Open the jobs owners approved for you.</span></span>
+              <span class="role-dot" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="apply-box" id="apply-box">
+            <p>Tell Serv your trade and where you work. It takes about two minutes. A person at Serv reviews every pro before sending them work.</p>
+            <a class="btn primary big block" id="apply-go" href="/join">Start my application <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div id="door-part">
         <label class="field" id="address-field">Street address
           <span class="addr-wrap">
             <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="37-12 84th Street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
@@ -90,6 +109,7 @@
         <p class="wake" id="wake" role="status" hidden></p>
         <p class="error" id="error" role="alert" hidden></p>
         <p class="stuck" id="stuck" hidden>Still stuck? Ask your landlord or whoever gave you the code to resend it.</p>
+        </div>
       </fieldset>
     </form>
 
@@ -114,7 +134,7 @@
     const ROLE = {
       tenant: { title: 'Your building and unit', code: 'Unit code', help: 'Your unit code is on the Serv notice posted in your building. Can’t find it? Ask your owner.' },
       owner: { title: 'Your building', code: 'Owner code', help: 'Your owner code came from Serv when your building joined. Lost it? Ask Serv.' },
-      pro: { title: 'Your pro code', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
+      pro: { title: 'New to Serv?', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
     };
 
     // "Remember me" keeps only the page link and its label on this phone, never the code.
@@ -211,12 +231,14 @@
       $('details').hidden = false;
       $('details-title').textContent = r.title;
       $('address-field').hidden = role === 'pro';
+      $('pro-choice').hidden = role !== 'pro';
+      if (role === 'pro') showProMode();
       $('code-label').textContent = r.code;
       $('code-help').textContent = r.help;
       if (changed) { showError(''); misses = 0; $('stuck').hidden = true; }
       if (focus) {
         $('details').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        (role === 'pro' ? $('code') : $('address')).focus({ preventScroll: true });
+        (role === 'pro' ? document.querySelector('input[name=promode]:checked') : $('address')).focus({ preventScroll: true });
       }
       return changed;
     }
@@ -228,6 +250,24 @@
       // Tapping the role that is already checked fires no "change": open step 2 anyway.
       input.addEventListener('click', () => { if (input.checked && $('details').hidden) showRole(input, { focus: true }); });
     });
+    // A pro picks: apply to join (the default, no code needed), or type the code Serv sent.
+    // Someone this phone remembers as a pro starts on the code.
+    function proMode() { return document.querySelector('input[name=promode]:checked')?.value || 'apply'; }
+    function showProMode() {
+      if (!document.querySelector('input[name=promode]:checked')) {
+        document.querySelector(`input[name=promode][value=${saved?.link.startsWith('/p/') ? 'code' : 'apply'}]`).checked = true;
+      }
+      const applying = proMode() === 'apply';
+      $('apply-box').hidden = !applying;
+      $('door-part').hidden = applying;
+      $('details-title').textContent = applying ? 'New to Serv?' : 'Your pro code';
+    }
+    document.querySelectorAll('input[name=promode]').forEach((input) => input.addEventListener('change', () => {
+      showProMode();
+      showError('');
+      if (proMode() === 'code') $('code').focus();
+    }));
+
     function restore() {
       const checked = document.querySelector('input[name=role]:checked');
       if (checked) showRole(checked);
@@ -249,6 +289,7 @@
       e.preventDefault();
       const go = $('go');
       if (go.disabled || !role) return;
+      if (role === 'pro' && proMode() === 'apply') return location.assign('/join');
       const address = $('address').value.trim();
       const code = $('code').value.trim();
       if (role !== 'pro' && !address) { showError('Type the street address of the building.'); return $('address').focus(); }
