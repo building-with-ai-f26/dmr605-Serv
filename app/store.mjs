@@ -41,12 +41,17 @@ export function newCode(db, taken = codesIn(db)) {
 }
 
 // ---- Addresses: "37-12 84th St" must find "37-12 84th Street, Jackson Heights, Queens" ----
+// People type addresses loosely ("37 12 84 st", "37-12 84 Steet", "3712 84th street 2F"). The code is the secret,
+// so the address only has to name the right building: same house number, same street, and nothing that points elsewhere.
 const WORDS = {
   st: 'street', str: 'street', ave: 'avenue', av: 'avenue', rd: 'road', blvd: 'boulevard', pl: 'place',
   dr: 'drive', ln: 'lane', ct: 'court', ter: 'terrace', pkwy: 'parkway', hwy: 'highway', sq: 'square',
-  n: 'north', s: 'south', e: 'east', w: 'west',
+  n: 'north', s: 'south', e: 'east', w: 'west', hts: 'heights',
 };
+const STREET_TYPES = new Set(['street', 'avenue', 'road', 'boulevard', 'place', 'drive', 'lane', 'court', 'terrace', 'parkway', 'highway', 'square']);
 const AREA_EXTRAS = new Set(['ny', 'nyc', 'new', 'york', 'usa']);
+// Words people add for which apartment they mean. Ignored after the street, like "Apt 2F".
+const UNIT_WORDS = new Set(['front', 'rear', 'back', 'top', 'bottom', 'upper', 'lower', 'basement', 'bsmt', 'ground', 'upstairs', 'downstairs']);
 
 /** Address text as comparable words: lower case, no punctuation or unit suffix, "37-12" -> "3712", "St" -> "street", "84th" -> "84". */
 export function addressWords(text) {
@@ -56,19 +61,54 @@ export function addressWords(text) {
   return s.split(/\s+/).filter(Boolean).map((w) => WORDS[w] ?? w.replace(/^(\d+)(st|nd|rd|th)$/, '$1'));
 }
 
+/** How many single-letter edits turn a into b (Levenshtein). Only used on short words. */
+function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/** True for a misspelling of the building's street type ("steet", "stret", "avenu"), never for another known type. */
+function nearType(word, type) {
+  if (!type || STREET_TYPES.has(word) || word[0] !== type[0] || /\d/.test(word)) return false;
+  return editDistance(word, type) <= (type.length >= 5 ? 2 : 1);
+}
+
 /**
- * True when what a person typed names this building: the same house number and street name as the building's
- * first address segment (before the first comma). Any words after that must belong to the building's city or
- * borough (or be NY or a zip code), so "37-12 84th St, Queens" matches and "37-12 84th St Brooklyn" does not.
+ * True when what a person typed names this building. Compared with the building's first address segment (before
+ * the first comma), split into house number ("3712"), street core ("84", or "west 4") and street type ("street"):
+ * - the house number's digits, which may be typed with a dash, a space or nothing ("37-12", "37 12", "3712");
+ * - then the street core, word for word ("84th" and "84" are the same);
+ * - then the street type, which may be left out or misspelled, but may not be another type ("84th Ave" is not "84th St");
+ * - then only words that belong to the building's area (city, borough, NY, a zip code) or name a unit ("2F", "rear").
+ * So "37-12 84th St, Queens" matches and "37-12 84th St Brooklyn" or "37-14 84th St" does not.
  */
 export function addressMatches(input, buildingAddress) {
   const [first, ...rest] = String(buildingAddress ?? '').split(',');
   const want = addressWords(first);
-  const got = addressWords(input);
   if (want.length < 2 || !/^\d+[a-z]?$/.test(want[0])) return false;
-  if (got.length < want.length || want.some((w, i) => got[i] !== w)) return false;
+  const house = want[0];
+  const type = STREET_TYPES.has(want[want.length - 1]) && want.length > 2 ? want[want.length - 1] : null;
+  const core = want.slice(1, type ? -1 : undefined);
   const area = new Set(addressWords(rest.join(' ')));
-  return got.slice(want.length).every((w) => area.has(w) || AREA_EXTRAS.has(w) || /^\d{5}$/.test(w));
+  const got = addressWords(input).slice(0, 40);
+
+  // The house number may arrive split over several leading number words: try each way of joining them.
+  for (let k = 1, joined = ''; k <= got.length && /^\d+[a-z]?$/.test(got[k - 1]); k++) {
+    joined += got[k - 1];
+    if (joined !== house) continue;
+    let i = k;
+    if (core.some((w, j) => got[i + j] !== w)) return false;
+    i += core.length;
+    if (type && i < got.length && (got[i] === type || nearType(got[i], type))) i++;
+    return got.slice(i).every((w) =>
+      area.has(w) || AREA_EXTRAS.has(w) || UNIT_WORDS.has(w) || /^\d{5}$/.test(w) || /^(?=.*\d)[a-z0-9]{1,4}$/.test(w));
+  }
+  return false;
 }
 
 /** The building's street line, for labels: "37-12 84th Street". */
