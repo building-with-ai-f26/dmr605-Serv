@@ -258,3 +258,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .hero.front { display: grid; grid-template-columns: 1fr 300px; align-items: end; gap: 24px; }
   .hero.front .house { order: 2; margin: 0; }
 }
+
+/* ---- Address suggestions on the front door ---- */
+.addr-wrap { position: relative; display: block; }
+.addr-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line-strong, #d8d2c4); border-radius: 12px; box-shadow: var(--shadow); }
+.addr-list li { min-height: 44px; display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+.addr-list li:hover, .addr-list li[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-ink); }

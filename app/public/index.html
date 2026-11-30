@@ -74,8 +74,11 @@
       <fieldset id="details" hidden class="ph-no-capture" style="margin-top:22px">
         <legend class="steps-head"><span class="step-no" aria-hidden="true">2</span><span id="details-title">Your building</span></legend>
         <label class="field" id="address-field">Street address
-          <input id="address" name="address" autocomplete="street-address" maxlength="160" placeholder="37-12 84th Street" />
-          <span class="help">House number and street are enough.</span>
+          <span class="addr-wrap">
+            <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="37-12 84th Street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
+            <ul id="addr-list" class="addr-list" role="listbox" aria-label="NYC addresses" hidden></ul>
+          </span>
+          <span class="help">Start typing and pick your building, or type the house number and street.</span>
         </label>
         <label class="field">
           <span id="code-label">Code</span>
@@ -98,7 +101,7 @@
 
     <div id="demo"></div>
   </main>
-  <p class="foot">Serv uses PostHog to record visits to this page: views, taps, and a replay of the screen. What you type is hidden in replays, and your address and code are never sent to PostHog.</p>
+  <p class="foot">Serv uses PostHog to record visits to this page: views, taps, and a replay of the screen. What you type is hidden in replays, and your address and code are never sent to PostHog. Address suggestions come from New York City&rsquo;s public GeoSearch service, which sees what you type in the address box.</p>
   <script src="/common.js"></script>
   <script>
     // The front door: pick who you are, give the building's address and your code, land on your own page.
@@ -138,6 +141,64 @@
       announce('Forgotten on this phone. Pick who you are to start again.');
       document.querySelector('input[name=role]').focus();
     });
+
+
+    // Address suggestions from NYC Planning's free GeoSearch (no key). Typing still works if it is slow or down.
+    (function addressSuggest() {
+      const input = $('address');
+      const list = $('addr-list');
+      let items = [];
+      let active = -1;
+      let timer = null;
+      let ctrl = null;
+      const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
+      const choose = (i) => { if (!items[i]) return; input.value = items[i]; close(); $('code').focus(); };
+      const mark = (i) => {
+        active = i;
+        [...list.children].forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
+        if (i >= 0) input.setAttribute('aria-activedescendant', `addr-opt-${i}`);
+      };
+      function render() {
+        list.replaceChildren(...items.map((text, i) => {
+          const li = el('li', { id: `addr-opt-${i}`, text, 'aria-selected': 'false' });
+          li.setAttribute('role', 'option');
+          li.addEventListener('mousedown', (e) => { e.preventDefault(); choose(i); });
+          return li;
+        }));
+        list.hidden = !items.length;
+        input.setAttribute('aria-expanded', String(items.length > 0));
+        active = -1;
+      }
+      async function lookup(text) {
+        if (ctrl) ctrl.abort();
+        ctrl = new AbortController();
+        const stop = setTimeout(() => ctrl.abort(), 3000);
+        try {
+          const res = await fetch(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(text)}`, { signal: ctrl.signal });
+          const data = await res.json();
+          const seen = new Set();
+          items = (data.features || []).map((f) => f.properties || {}).filter((p) => p.housenumber && p.name)
+            .map((p) => (p.borough ? `${p.name}, ${p.borough}` : p.name))
+            .filter((t) => !seen.has(t) && seen.add(t)).slice(0, 5);
+          if (document.activeElement === input) render();
+        } catch { items = []; close(); }
+        finally { clearTimeout(stop); }
+      }
+      input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const text = input.value.trim();
+        if (text.length < 4 || !/\d/.test(text)) { items = []; return close(); }
+        timer = setTimeout(() => lookup(text), 250);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (list.hidden) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); mark(Math.min(active + 1, items.length - 1)); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(active - 1, 0)); }
+        else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(active); }
+        else if (e.key === 'Escape') close();
+      });
+      input.addEventListener('blur', () => setTimeout(close, 100));
+    })();
 
     let role = null;
     let misses = 0;
