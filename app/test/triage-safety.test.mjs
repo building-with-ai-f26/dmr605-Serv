@@ -1,7 +1,7 @@
 // Run with `npm test`. Checks that text from outside Serv cannot pose as part of the prompt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asData, buildUserText, checkTriage, EMERGENCY_LINE, FALLBACK_REPLY } from '../triage.mjs';
+import { asData, buildUserText, checkTriage, EMERGENCY_LINE, FALLBACK_REPLY, SYSTEM_PROMPT } from '../triage.mjs';
 
 const building = { kind: 'Two-family house', address: '37-12 84th Street, Jackson Heights, Queens', units: ['1F', '2F'] };
 const file = [{ id: 'f1', kind: 'shutoff', text: 'Main water shutoff: basement, behind the boiler.' }];
@@ -62,4 +62,10 @@ test('reply: a missing reply becomes a plain acknowledgement, and a normal reply
   assert.equal(checkTriage(answer({ tenant_reply: 42 }), []).tenantReply, FALLBACK_REPLY);
   assert.equal(checkTriage(answer({}), []).tenantReply, 'Thanks, we are on it.');
   assert.doesNotMatch(checkTriage(answer({}), []).tenantReply, /911/, 'no emergency wording on a routine repair');
+});
+
+test('reply: Serv never promises a text or call it cannot send', () => {
+  assert.doesNotMatch(FALLBACK_REPLY, /\btext|\bcall|shortly/i);
+  assert.match(SYSTEM_PROMPT, /never promise a text, a call or a time/);
+  assert.doesNotMatch(SYSTEM_PROMPT, /reply to the tenant is a text message/);
 });

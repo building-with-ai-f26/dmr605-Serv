@@ -42,7 +42,7 @@
 
     <section class="card welcome" id="welcome" hidden aria-labelledby="welcome-title">
       <h2 class="display" id="welcome-title" style="font-size:20px">Welcome back</h2>
-      <a class="btn primary big block ph-no-capture" id="continue" href="/"><span id="continue-label" data-private></span><span aria-hidden="true">→</span></a>
+      <a class="btn primary big block ph-no-capture" id="continue" href="/"><span class="continue-text"><span id="continue-title">Continue to your building page</span><small id="continue-label" data-private></small></span><span aria-hidden="true">→</span></a>
       <button class="btn link" type="button" id="forget">Not you? Forget this phone</button>
     </section>
 
@@ -86,6 +86,7 @@
         <button class="btn primary big block" type="submit" id="go">Open my page</button>
         <p class="wake" id="wake" role="status" hidden></p>
         <p class="error" id="error" role="alert" hidden></p>
+        <p class="stuck" id="stuck" hidden>Still stuck? Ask your landlord or whoever gave you the code to resend it.</p>
       </fieldset>
     </form>
 
@@ -126,7 +127,9 @@
     const saved = remembered();
     if (saved) {
       $('continue').href = saved.link;
-      $('continue-label').textContent = saved.label ? `Continue as ${saved.label}` : 'Continue to my page';
+      $('continue-title').textContent = saved.link.startsWith('/p/') ? 'Continue to your jobs page' : 'Continue to your building page';
+      $('continue-label').textContent = saved.label;
+      $('continue-label').hidden = !saved.label;
       $('welcome').hidden = false;
     }
     $('forget').addEventListener('click', () => {
@@ -137,7 +140,11 @@
     });
 
     let role = null;
-    document.querySelectorAll('input[name=role]').forEach((input) => input.addEventListener('change', () => {
+    let misses = 0;
+    // Shows step 2 for the role that is checked. Called on a tap, and on load or Back, when the browser may have
+    // kept the checked role but not the open step 2.
+    function showRole(input, { focus = false } = {}) {
+      const changed = role !== input.value;
       role = input.value;
       const r = ROLE[role];
       $('details').hidden = false;
@@ -145,9 +152,32 @@
       $('address-field').hidden = role === 'pro';
       $('code-label').textContent = r.code;
       $('code-help').textContent = r.help;
-      showError('');
-      track('entry_role_picked', { role });
-    }));
+      if (changed) { showError(''); misses = 0; $('stuck').hidden = true; }
+      if (focus) {
+        $('details').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        (role === 'pro' ? $('code') : $('address')).focus({ preventScroll: true });
+      }
+      return changed;
+    }
+    document.querySelectorAll('input[name=role]').forEach((input) => {
+      input.addEventListener('change', () => {
+        showRole(input, { focus: true });
+        track('entry_role_picked', { role });
+      });
+      // Tapping the role that is already checked fires no "change": open step 2 anyway.
+      input.addEventListener('click', () => { if (input.checked && $('details').hidden) showRole(input, { focus: true }); });
+    });
+    function restore() {
+      const checked = document.querySelector('input[name=role]:checked');
+      if (checked) showRole(checked);
+      // Back from a page that opened: the button may still say "Opening…".
+      $('go').disabled = false;
+      $('go').textContent = 'Open my page';
+      $('enter').removeAttribute('aria-busy');
+      $('wake').hidden = true;
+    }
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('load', restore);
 
     function showError(text) {
       $('error').textContent = text;
@@ -184,6 +214,7 @@
       } catch (err) {
         track('entry_result', { role, ok: false });
         showError(err.status ? err.message : 'Could not reach Serv. Check your connection and try again.');
+        if (err.status === 404 && ++misses >= 2) $('stuck').hidden = false;
       } finally {
         clearTimeout(slow);
       }

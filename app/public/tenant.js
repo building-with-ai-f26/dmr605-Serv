@@ -4,6 +4,7 @@ const EXAMPLES = ['The kitchen sink keeps dripping', 'Bathroom outlet stopped wo
 
 let state = null;
 let photoDataUrl = null;
+let sending = false;
 
 function build() {
   $('bar').replaceChildren(header('Tenant'));
@@ -16,6 +17,7 @@ function build() {
   const removePhoto = el('button', { class: 'btn small ghost', type: 'button', text: 'Remove', 'aria-label': 'Remove photo', hidden: true });
   const error = el('p', { id: 'error', class: 'error', role: 'alert', hidden: true });
   const send = el('button', { id: 'send', class: 'btn primary big block', type: 'submit', text: 'Send to Serv', 'data-ph': 'send-report' });
+  const wait = el('p', { id: 'wait', class: 'small wait-hint', role: 'status', hidden: true, text: 'This usually takes about 10 seconds.' });
 
   const chips = el('div', { class: 'chips' }, EXAMPLES.map((text) => {
     const chip = el('button', { class: 'chip', type: 'button', text, 'data-ph': 'example' });
@@ -36,6 +38,7 @@ function build() {
     chips,
     photo,
     send,
+    wait,
     error,
   ]);
 
@@ -78,8 +81,11 @@ function build() {
     showError('');
     if (send.disabled) return;
     send.disabled = true;
+    sending = true;
     form.setAttribute('aria-busy', 'true');
     send.textContent = 'Serv is reading it…';
+    wait.hidden = false;
+    wait.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     track('report_submitted', { has_photo: Boolean(photoDataUrl), length: message.value.length });
     try {
       const data = await api(`/api/tenant/${linkToken()}/requests`, { message: message.value, photoDataUrl });
@@ -95,6 +101,8 @@ function build() {
       track('triage_failed', { code: err.code || 'error' });
     } finally {
       send.disabled = false;
+      sending = false;
+      wait.hidden = true;
       form.removeAttribute('aria-busy');
       send.textContent = 'Send to Serv';
     }
@@ -146,6 +154,18 @@ function renderList(highlightId) {
   );
 }
 
+// The page checks where reports stand on its own: every 30 seconds while it is on screen, and when it comes back on screen.
+async function refresh() {
+  if (sending || document.hidden || !state) return;
+  try {
+    const next = await api(`/api/tenant/${linkToken()}`);
+    if (sending || JSON.stringify(next.requests) === JSON.stringify(state.requests)) return;
+    state = next;
+    renderList();
+    announce('Your reports were updated.');
+  } catch { /* keep what is on screen; the next check tries again */ }
+}
+
 (async () => {
   try {
     state = await api(`/api/tenant/${linkToken()}`);
@@ -155,4 +175,6 @@ function renderList(highlightId) {
   }
   build();
   renderList();
+  setInterval(refresh, 30_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

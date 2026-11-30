@@ -134,8 +134,8 @@ function tenantRequest(r) {
   let status;
   const d = r.decision;
   if (r.proposal.kind === 'emergency') status = { code: 'emergency', label: 'Emergency', detail: 'Call 911 now. Then call your building owner.' };
-  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'Serv is on it', detail: 'A person at Serv is reading your report and will follow up.' };
-  else if (!d) status = { code: 'waiting', label: 'Waiting for your owner', detail: 'Serv has asked your owner to approve the repair. This page updates when they answer.' };
+  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'Serv is on it', detail: 'A person at Serv is reading your report. This page checks for updates on its own.' };
+  else if (!d) status = { code: 'waiting', label: 'Waiting for your owner', detail: 'Serv has asked your owner to approve the repair. This page checks for updates on its own.' };
   else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
   else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner will pick the person who comes.' };
   else status = { code: 'later', label: 'On hold', detail: 'Your owner is not scheduling this right now.' };
@@ -199,7 +199,7 @@ export function createApp(config, deps = {}) {
   }
 
   // ---- The front door: a role, an address and a short code open one private link ----
-  const ENTER_NOT_FOUND = 'We could not find that address and code together. Check both, or ask whoever gave you the code.';
+  const ENTER_NOT_FOUND = 'We couldn\'t match that address and code. Codes look like K7P-4QX. Check the house number and street, or ask whoever gave you the code.';
   let enterTries = [];
 
   /** Finds what the code opens. An address alone never opens anything; a wrong address and a wrong code look the same. */
