@@ -6,7 +6,7 @@ let state = null;
 let photoDataUrl = null;
 
 function build() {
-  $('bar').replaceChildren(header(state.building.address));
+  $('bar').replaceChildren(header('Tenant'));
 
   const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen sink keeps dripping even when it is off, since Friday', rows: 4, name: 'message' });
   const photoInput = el('input', { id: 'photo', type: 'file', accept: 'image/*' });
@@ -40,7 +40,11 @@ function build() {
   ]);
 
   $('page').replaceChildren(
-    el('div', { class: 'hero' }, [el('h1', { text: 'Something broken?' }), el('p', { text: `Unit ${state.unit} · ${state.building.address}. Tell Serv what is wrong and we will take care of it.` })]),
+    el('div', { class: 'hero' }, [
+      el('p', { class: 'eyebrow', text: `Unit ${state.unit} · ${state.building.address.split(',')[0]}` }),
+      el('h1', { text: 'Something broken?' }),
+      el('p', { text: 'Tell Serv what is wrong and we will take care of it.' }),
+    ]),
     el('div', { class: 'alert', role: 'note', text: 'Gas smell, fire, smoke, or someone hurt? Leave and call 911 first. Then message Serv.' }),
     form,
     el('div', { id: 'list' }),
@@ -104,20 +108,39 @@ function showError(text) {
   if (text) box.scrollIntoView({ block: 'nearest' });
 }
 
+// Where a report stands, as four steps. Each step is [label, state]; state is done, now, stop or empty.
+const STEPS = {
+  waiting: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approves', 'now'], ['Pro scheduled', '']],
+  approved: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approved', 'done'], ['Pro scheduled', 'done']],
+  owner: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approved', 'done'], ['Owner picks the pro', 'now']],
+  later: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner: not now', 'stop'], ['Pro scheduled', '']],
+  person: [['Reported', 'done'], ['A person at Serv is on it', 'now'], ['Owner approves', ''], ['Pro scheduled', '']],
+};
+const SAY = { done: 'done', now: 'in progress', stop: 'stopped', '': 'not yet' };
+
+function timeline(code) {
+  const steps = STEPS[code];
+  if (!steps) return null; // emergencies have no steps: the status box says to call 911
+  return el('ol', { class: 'timeline', 'aria-label': 'Where your report stands' }, steps.map(([label, s]) =>
+    el('li', { class: s, 'aria-current': s === 'now' ? 'step' : 'false' }, [document.createTextNode(label), el('span', { class: 'sr-only', text: `: ${SAY[s]}` })]),
+  ));
+}
+
 function renderList(highlightId) {
   const box = $('list');
   if (!state.requests.length) return box.replaceChildren();
   box.replaceChildren(
     el('h2', { class: 'section-title', text: 'Your reports' }),
     ...state.requests.map((r) =>
-      el('article', { class: r.id === highlightId ? 'card new' : 'card', style: 'margin-top:12px', id: r.id }, [
-        el('div', { class: 'top', style: 'display:flex;justify-content:space-between;gap:8px;align-items:center' }, [
-          el('span', { class: 'small', text: `Unit ${state.unit}` }),
-          el('span', { class: 'small', text: when(r.at) }),
+      el('article', { class: r.id === highlightId ? 'card order new' : 'card order', style: 'margin-top:12px', id: r.id }, [
+        el('div', { class: 'order-strip' }, [
+          el('span', { text: `Repair · Unit ${state.unit}` }),
+          el('span', { class: 'no', text: when(r.at) }),
         ]),
         el('div', { class: 'bubble', 'data-private': '' }, [el('b', { text: r.hasPhoto ? 'You · photo attached' : 'You' }), document.createTextNode(r.message)]),
         r.reply ? el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: 'Serv' }), document.createTextNode(r.reply)]) : null,
-        el('div', { class: `status ${r.status.code}` }, [el('b', { text: r.status.label }), document.createTextNode(r.status.detail)]),
+        timeline(r.status.code),
+        el('div', { class: `status ${r.status.code}` },[el('b', { text: r.status.label }), document.createTextNode(r.status.detail)]),
       ]),
     ),
   );

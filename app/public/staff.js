@@ -1,4 +1,5 @@
-// The staff page: sign in, add buildings, copy private links, keep each building's file, watch the queue.
+// The staff page: sign in, add buildings and pros, copy private links and access codes, keep each building's file,
+// watch the queue.
 // No analytics here.
 
 let state = null;
@@ -49,22 +50,29 @@ async function post(path, body) {
   render();
 }
 
-function copyButton(text) {
-  const b = el('button', { class: 'btn small', type: 'button', text: 'Copy link' });
+function copyButton(text, what = 'link') {
+  const label = `Copy ${what}`;
+  const b = el('button', { class: 'btn small', type: 'button', text: label });
   b.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(text);
       b.textContent = 'Copied ✓';
     } catch {
-      window.prompt('Copy this link', text);
+      window.prompt(label, text);
     }
-    setTimeout(() => (b.textContent = 'Copy link'), 1800);
+    setTimeout(() => (b.textContent = label), 1800);
   });
   return b;
 }
 
 function linkRow(label, path) {
   return el('div', { class: 'link-row' }, [el('strong', { text: label }), el('code', { text: origin + path }), copyButton(origin + path)]);
+}
+
+/** The access code typed at the front door (with the street address, except for a pro). */
+function codeRow(code) {
+  if (!code) return null;
+  return el('div', { class: 'link-row' }, [el('span', { class: 'small', text: 'Code' }), el('code', { text: code, style: 'font-size:14px;letter-spacing:1px;color:inherit' }), copyButton(code, 'code')]);
 }
 
 function buildingCard(b) {
@@ -92,10 +100,11 @@ function buildingCard(b) {
       el('div', {}, [el('h3', { text: b.address }), el('p', { class: 'small', text: `${b.kind} · ${b.ownerName}${b.ownerEmail ? ' · ' + b.ownerEmail : ''}` })]),
       b.openRequests ? el('span', { class: 'tag waiting', text: `${b.openRequests} waiting on owner` }) : null,
     ]),
-    el('p', { class: 'section-title', text: 'Private links', style: 'margin:12px 0 4px' }),
+    el('p', { class: 'section-title', text: 'Private links and access codes', style: 'margin:12px 0 4px' }),
     linkRow('Owner', `/o/${b.ownerToken}`),
-    ...b.units.map((u) => linkRow(`Unit ${u.name}`, `/t/${u.token}`)),
-    el('p', { class: 'small', text: 'Anyone with a link can act as that owner or tenant. Send each one only to that person.', style: 'margin-top:6px' }),
+    codeRow(b.ownerCode),
+    ...b.units.flatMap((u) => [linkRow(`Unit ${u.name}`, `/t/${u.token}`), codeRow(u.code)]),
+    el('p', { class: 'small', text: 'Anyone with a link, or with the street address and a code, can act as that owner or tenant. Send each one only to that person. At the front door, owners and tenants type the street address and their code.', style: 'margin-top:6px' }),
     el('p', { class: 'section-title', text: `Building file (${b.file.length})`, style: 'margin:16px 0 4px' }),
     b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Empty. Add the shutoffs, equipment and access notes a pro needs.' }),
     noteForm,
@@ -158,11 +167,52 @@ function queue() {
 }
 
 function benchView() {
-  return el('section', { class: 'card' }, [
+  const list = el('section', { class: 'card' }, [
     state.bench.length
-      ? el('ul', { class: 'list' }, state.bench.map((p) => el('li', {}, [el('div', { class: 'top' }, [el('strong', { text: p.name }), el('span', { class: 'tag', text: p.trade })]), el('p', { class: 'small', text: `${p.licensed} · ${p.blocksAway} blocks · ${p.nextOpening}` })])))
+      ? el('ul', { class: 'list' }, state.bench.map((p) => el('li', {}, [
+        el('div', { class: 'top' }, [el('strong', { text: p.name }), el('span', { class: 'tag', text: p.trade })]),
+        el('p', { class: 'small', text: `${p.licensed} · ${p.blocksAway} blocks · ${p.nextOpening}` }),
+        p.token ? linkRow('Link', `/p/${p.token}`) : null,
+        codeRow(p.code),
+      ])))
       : el('p', { class: 'hint', text: 'No pros on the bench yet. Until there are, every report goes to a person at Serv instead of an offer.' }),
+    state.bench.length ? el('p', { class: 'small', text: 'A pro types only their code at the front door, or opens their link, to see the jobs owners approved for them. Send each one only to that pro.', style: 'margin-top:6px' }) : null,
   ]);
+  return el('div', { class: 'grid two' }, [list, addProForm()]);
+}
+
+function addProForm() {
+  const trades = [...new Set(state.priceList.map((p) => p.trade))];
+  const f = {
+    name: el('input', { required: true, maxLength: 60, autocomplete: 'off', placeholder: 'First name and last initial' }),
+    trade: el('select', {}, trades.map((t) => el('option', { value: t, text: t }))),
+    licensed: el('input', { required: true, maxLength: 120, autocomplete: 'off', placeholder: 'NYC master plumber on file' }),
+    nextOpening: el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'tomorrow, 9 to 11 am' }),
+    blocksAway: el('input', { type: 'number', min: 0, max: 500, value: '10', inputMode: 'numeric' }),
+  };
+  const error = el('p', { class: 'error', role: 'alert', hidden: true });
+  const field = (label, input, help) => el('label', { class: 'field' }, [document.createTextNode(label), input, help ? el('span', { class: 'help', text: help }) : null]);
+  const form = el('form', { class: 'card' }, [
+    el('h3', { text: 'Add a pro', style: 'margin-bottom:12px' }),
+    field('Name', f.name),
+    field('Trade', f.trade, 'Serv offers the nearest pro of the trade a repair needs.'),
+    field('License or insurance on file', f.licensed),
+    field('Next opening (optional)', f.nextOpening),
+    field('Blocks away', f.blocksAway, 'Rough distance from the buildings Serv covers.'),
+    el('button', { class: 'btn primary block', type: 'submit', text: 'Add pro and make code' }),
+    error,
+  ]);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = true;
+    try {
+      await post('/api/staff/pros', { name: f.name.value, trade: f.trade.value, licensed: f.licensed.value, nextOpening: f.nextOpening.value, blocksAway: f.blocksAway.value });
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
+  return form;
 }
 
 function render() {

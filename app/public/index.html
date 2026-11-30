@@ -4,42 +4,217 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#fbf8f1" />
   <title>Serv · the super for small buildings</title>
   <link rel="stylesheet" href="/style.css" />
   <script src="/config.js"></script>
+  <script src="/analytics.js"></script>
 </head>
 <body>
   <header class="bar" id="bar"></header>
   <main class="page" id="page">
-    <div class="hero">
-      <h1>The super for buildings too small to have one.</h1>
-      <p>Tenants report a repair. Serv sorts it out, sends a vetted pro at a set price, and the owner approves in one tap.</p>
+    <div class="hero front">
+      <!-- A Queens two-family house: gable roof, two floors, two front doors, a stoop. -->
+      <svg class="house" viewBox="0 0 320 132" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M4 128h312" />
+        <path d="M30 128v-22M30 106c-10 0-14-8-14-15s6-14 14-14 14 7 14 14-4 15-14 15z" />
+        <path d="M100 128V50h120v78" />
+        <path d="M92 54 160 10l68 44" />
+        <path d="M100 50h120" opacity=".5" />
+        <circle cx="160" cy="34" r="7" />
+        <rect x="112" y="60" width="22" height="26" rx="1" /><path d="M112 73h22" opacity=".5" />
+        <rect x="149" y="60" width="22" height="26" rx="1" /><path d="M149 73h22" opacity=".5" />
+        <rect x="186" y="60" width="22" height="26" rx="1" /><path d="M186 73h22" opacity=".5" />
+        <path d="M100 94h120" />
+        <path d="M112 100h60l-4 7h-52z" />
+        <rect x="120" y="107" width="16" height="21" /><rect x="148" y="107" width="16" height="21" />
+        <rect x="186" y="104" width="22" height="18" rx="1" />
+        <path d="M114 128v-4h56v4" /><path d="M118 124v-3h48v3" />
+        <path d="M262 128V70M256 70h12" /><path d="M262 82c8-2 14 2 14 2" opacity=".6" />
+        <path d="M290 128v-14h16v14M286 114h24" opacity=".6" />
+      </svg>
+      <div>
+        <p class="eyebrow">For 2–4 family houses in Queens</p>
+        <h1>The super for buildings too small to have one.</h1>
+        <p>Tenants report a repair. Serv sorts it out, sends a vetted pro at a set price, and the owner approves in one tap.</p>
+      </div>
     </div>
-    <div class="card">
-      <h2 style="font-size:18px">Have a link from Serv?</h2>
-      <p class="hint" style="margin-top:4px">Owners and tenants each get a private link. Open it on your phone. There is nothing to sign up for or install. If yours stopped working, ask the person who sent it.</p>
-    </div>
+
+    <section class="card welcome" id="welcome" hidden aria-labelledby="welcome-title">
+      <h2 class="display" id="welcome-title" style="font-size:20px">Welcome back</h2>
+      <a class="btn primary big block ph-no-capture" id="continue" href="/"><span id="continue-label" data-private></span><span aria-hidden="true">→</span></a>
+      <button class="btn link" type="button" id="forget">Not you? Forget this phone</button>
+    </section>
+
+    <form class="card" id="enter" novalidate>
+      <fieldset>
+        <legend class="steps-head"><span class="step-no" aria-hidden="true">1</span>Who are you?</legend>
+        <div class="roles">
+          <label class="role" data-ph="role-tenant">
+            <input type="radio" name="role" value="tenant" />
+            <span class="role-icon" data-icon="door"></span>
+            <span class="role-text"><strong>Tenant</strong><span>Report a repair</span></span>
+            <span class="role-dot" aria-hidden="true"></span>
+          </label>
+          <label class="role" data-ph="role-owner">
+            <input type="radio" name="role" value="owner" />
+            <span class="role-icon" data-icon="key"></span>
+            <span class="role-text"><strong>Owner</strong><span>Approve repairs for my building</span></span>
+            <span class="role-dot" aria-hidden="true"></span>
+          </label>
+          <label class="role" data-ph="role-pro">
+            <input type="radio" name="role" value="pro" />
+            <span class="role-icon" data-icon="wrench"></span>
+            <span class="role-text"><strong>Maintenance pro</strong><span>See my jobs</span></span>
+            <span class="role-dot" aria-hidden="true"></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset id="details" hidden class="ph-no-capture" style="margin-top:22px">
+        <legend class="steps-head"><span class="step-no" aria-hidden="true">2</span><span id="details-title">Your building</span></legend>
+        <label class="field" id="address-field">Street address
+          <input id="address" name="address" autocomplete="street-address" maxlength="160" placeholder="37-12 84th Street" />
+          <span class="help">House number and street are enough.</span>
+        </label>
+        <label class="field">
+          <span id="code-label">Code</span>
+          <input id="code" name="code" class="code-input" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="K7P-4QX" aria-describedby="code-help" />
+          <span class="help" id="code-help"></span>
+        </label>
+        <label class="check"><input type="checkbox" id="remember" /> Remember me on this phone</label>
+        <button class="btn primary big block" type="submit" id="go">Open my page</button>
+        <p class="wake" id="wake" role="status" hidden></p>
+        <p class="error" id="error" role="alert" hidden></p>
+      </fieldset>
+    </form>
+
+    <ol class="how" aria-label="How Serv works">
+      <li>A tenant says what is broken.</li>
+      <li>Serv picks the fix, the price and a vetted pro.</li>
+      <li>The owner approves in one tap.</li>
+    </ol>
+
     <div id="demo"></div>
   </main>
+  <p class="foot">Serv uses PostHog to record visits to this page: views, taps, and a replay of the screen. What you type is hidden in replays, and your address and code are never sent to PostHog.</p>
   <script src="/common.js"></script>
   <script>
+    // The front door: pick who you are, give the building's address and your code, land on your own page.
+    // Analytics get only the role picked and whether it worked, never the address or the code.
     $('bar').replaceChildren(header());
-    // On a laptop, show links to try every screen. A hosted app has no such list.
+    document.querySelectorAll('[data-icon]').forEach((n) => n.append(icon(n.dataset.icon, 28)));
+
+    const KEY = 'serv.remember';
+    const SAFE_LINK = /^\/(t|o|p)\/[A-Za-z0-9_-]+$/;
+    const ROLE = {
+      tenant: { title: 'Your building and unit', code: 'Unit code', help: 'Your unit code is on the Serv notice posted in your building. Can’t find it? Ask your owner.' },
+      owner: { title: 'Your building', code: 'Owner code', help: 'Your owner code came from Serv when your building joined. Lost it? Ask Serv.' },
+      pro: { title: 'Your pro code', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
+    };
+
+    // "Remember me" keeps only the page link and its label on this phone, never the code.
+    function remembered() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+        return saved && SAFE_LINK.test(saved.link) && typeof saved.label === 'string' ? saved : null;
+      } catch { return null; }
+    }
+    function remember(link, label) { try { localStorage.setItem(KEY, JSON.stringify({ link, label })); } catch {} }
+    function forget() { try { localStorage.removeItem(KEY); } catch {} }
+
+    const saved = remembered();
+    if (saved) {
+      $('continue').href = saved.link;
+      $('continue-label').textContent = saved.label ? `Continue as ${saved.label}` : 'Continue to my page';
+      $('welcome').hidden = false;
+    }
+    $('forget').addEventListener('click', () => {
+      forget();
+      $('welcome').hidden = true;
+      announce('Forgotten on this phone. Pick who you are to start again.');
+      document.querySelector('input[name=role]').focus();
+    });
+
+    let role = null;
+    document.querySelectorAll('input[name=role]').forEach((input) => input.addEventListener('change', () => {
+      role = input.value;
+      const r = ROLE[role];
+      $('details').hidden = false;
+      $('details-title').textContent = r.title;
+      $('address-field').hidden = role === 'pro';
+      $('code-label').textContent = r.code;
+      $('code-help').textContent = r.help;
+      showError('');
+      track('entry_role_picked', { role });
+    }));
+
+    function showError(text) {
+      $('error').textContent = text;
+      $('error').hidden = !text;
+    }
+
+    $('enter').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const go = $('go');
+      if (go.disabled || !role) return;
+      const address = $('address').value.trim();
+      const code = $('code').value.trim();
+      if (role !== 'pro' && !address) { showError('Type the street address of the building.'); return $('address').focus(); }
+      if (!code) { showError(`Type your ${ROLE[role].code.toLowerCase()}.`); return $('code').focus(); }
+
+      showError('');
+      go.disabled = true;
+      $('enter').setAttribute('aria-busy', 'true');
+      go.replaceChildren(el('span', { class: 'spinner', 'aria-hidden': 'true' }), document.createTextNode('Checking…'));
+      // A hosted app that has been idle can take a while to wake up on the first visit.
+      const slow = setTimeout(() => {
+        $('wake').textContent = 'Waking Serv up, this can take a few seconds…';
+        $('wake').hidden = false;
+      }, 3000);
+      try {
+        const data = await api('/api/enter', role === 'pro' ? { role, code } : { role, address, code });
+        if (!SAFE_LINK.test(data.link || '')) throw Object.assign(new Error('Something went wrong on our side. Please try again in a minute.'), { status: 500 });
+        track('entry_result', { role, ok: true });
+        if ($('remember').checked) remember(data.link, data.label || '');
+        else forget();
+        go.textContent = 'Opening…';
+        location.assign(data.link);
+        return;
+      } catch (err) {
+        track('entry_result', { role, ok: false });
+        showError(err.status ? err.message : 'Could not reach Serv. Check your connection and try again.');
+      } finally {
+        clearTimeout(slow);
+      }
+      $('wake').hidden = true;
+      go.disabled = false;
+      $('enter').removeAttribute('aria-busy');
+      go.textContent = 'Open my page';
+    });
+
+    // On a laptop, show links and codes to try every screen. A hosted app has no such list.
     if (!window.SERV_CONFIG.hosted) {
-      api('/api/demo-links').then(({ buildings }) => {
+      api('/api/demo-links').then(({ buildings = [], pros = [] }) => {
+        const code = (c) => el('code', { text: c });
+        $('demo').className = 'ph-no-capture demo-codes';
         $('demo').replaceChildren(
           el('h2', { class: 'section-title', text: 'Try it on this computer' }),
           ...buildings.map((b) =>
             el('div', { class: 'card', style: 'margin-top:12px' }, [
-              el('h3', { text: b.address, style: 'margin-bottom:10px' }),
+              el('h3', { text: b.address, style: 'margin-bottom:6px' }),
+              b.ownerCode ? el('p', { class: 'small', style: 'margin-bottom:10px' }, [document.createTextNode('Owner code '), code(b.ownerCode), ...(b.units || []).filter((u) => u.code).flatMap((u) => [document.createTextNode(` · ${u.name} `), code(u.code)])]) : null,
               el('div', { class: 'row' }, [
                 el('a', { class: 'btn primary', href: b.owner, text: 'Owner view' }),
-                ...b.units.map((u) => el('a', { class: 'btn', href: u.link, text: `Tenant ${u.name}` })),
+                ...(b.units || []).map((u) => el('a', { class: 'btn', href: u.link, text: `Tenant ${u.name}` })),
                 el('a', { class: 'btn', href: '/staff', text: 'Staff' }),
               ]),
             ]),
           ),
+          ...(pros.length ? [el('div', { class: 'card', style: 'margin-top:12px' }, [
+            el('h3', { text: 'Pros', style: 'margin-bottom:10px' }),
+            el('div', { class: 'row' }, pros.filter((p) => p.link).map((p) => el('a', { class: 'btn', href: p.link, text: p.code ? `${p.name} · ${p.code}` : p.name }))),
+          ])] : []),
         );
       }).catch(() => {});
     }

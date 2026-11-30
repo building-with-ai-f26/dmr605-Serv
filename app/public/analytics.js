@@ -1,4 +1,4 @@
-// PostHog loader for the owner and tenant pages. The key comes from .env through window.SERV_CONFIG (config.js).
+// PostHog loader for the front door and the owner, tenant and pro pages. The key comes from .env through window.SERV_CONFIG (config.js).
 // The product page (docs/index.html) carries PostHog's own snippet in its <head> instead.
 // The staff page never loads this file: staff work is not analytics.
 // Private links are secrets, so every URL PostHog sees has the link replaced with "private".
@@ -20,8 +20,9 @@
 
   if (!cfg.posthogKey) return; // no key yet: calls are queued and dropped, nothing is sent
 
-  // Private links appear in page addresses (/o/…, /t/…) and in the pages' own API calls (/api/owner/…, /api/tenant/…).
-  var LINK = /\/(o|t|owner|tenant)\/[A-Za-z0-9_-]{16,}/g;
+  // Private links appear in page addresses (/o/…, /t/…, /p/…) and in the pages' own API calls
+  // (/api/owner/…, /api/tenant/…, /api/pro/…).
+  var LINK = /\/(o|t|p|owner|tenant|pro)\/[A-Za-z0-9_-]{16,}/g;
   // Walks an event and rewrites every string in it, including replay snapshots that hold the page address.
   function scrub(value) {
     if (typeof value === 'string') return value.replace(LINK, '/$1/private');

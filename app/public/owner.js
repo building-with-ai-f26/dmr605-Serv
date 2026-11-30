@@ -46,15 +46,16 @@ function showError(text) {
   if (text) box.scrollIntoView({ block: 'center' });
 }
 
+/** The top of a card, styled like a work order: which unit, and when it came in. */
+const orderStrip = (r) => el('div', { class: 'order-strip' }, [el('span', { text: `Work order · Unit ${r.unit}` }), el('span', { class: 'no', text: when(r.at) })]);
+
 /** The one-tap card. */
 function offerCard(r) {
   const { item, pro } = r.proposal;
   const notes = state.file.filter((f) => r.triage.fileEntryIds.includes(f.id));
   const card = el('article', { class: `card ask${r.decision ? ' done' : ''}` }, [
-    el('div', { class: 'ask-head' }, [
-      el('span', { class: `tag ${r.triage.urgency}`, text: `${URGENCY[r.triage.urgency]} · Unit ${r.unit}` }),
-      el('span', { class: 'small', text: when(r.at) }),
-    ]),
+    orderStrip(r),
+    el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
     el('h3', { text: r.triage.summary, 'data-private': '' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
     el('div', { class: 'price-row' }, [el('span', { class: 'price', text: money(item.priceUsd) }), el('span', { class: 'price-note', text: 'fixed price, no surprises' })]),
@@ -85,10 +86,8 @@ function offerCard(r) {
 function otherCard(r) {
   const emergency = r.proposal.kind === 'emergency';
   return el('article', { class: `card ask ${emergency ? 'emergency' : 'person'}` }, [
-    el('div', { class: 'ask-head' }, [
-      el('span', { class: `tag ${r.triage.urgency}`, text: `${URGENCY[r.triage.urgency]} · Unit ${r.unit}` }),
-      el('span', { class: 'small', text: when(r.at) }),
-    ]),
+    orderStrip(r),
+    el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
     el('h3', { text: r.triage.summary, 'data-private': '' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
     el('p', { class: 'state-line', text: emergency ? 'Emergency. The tenant was told to leave and call 911. Nothing is priced or scheduled.' : 'This one is not on the set price list. A person at Serv is handling it and will contact you.' }),
@@ -106,7 +105,7 @@ function render() {
   document.title = `${open.length ? `(${open.length}) ` : ''}Your building · Serv`;
 
   const parts = [
-    el('div', { class: 'hero' }, [el('h1', { text: `Hi ${firstName(b.ownerName)}` }), el('p', { text: `${b.address} · ${b.kind}` })]),
+    el('div', { class: 'hero' }, [el('p', { class: 'eyebrow', text: b.kind }), el('h1', { text: `Hi ${firstName(b.ownerName)}` }), el('p', { text: b.address })]),
     el('div', { class: 'facts' }, [
       el('div', { class: 'fact' }, [el('b', { text: String(open.length) }), el('span', { text: 'need your OK' })]),
       el('div', { class: 'fact' }, [el('b', { text: String(approved) }), el('span', { text: 'jobs approved' })]),

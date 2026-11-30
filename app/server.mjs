@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { PRICE_LIST } from './pricelist.mjs';
-import { createStore, openStore, addBuilding, addFileNote, findOwner, findTenant } from './store.mjs';
+import { createStore, openStore, addBuilding, addFileNote, addPro, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
 import { triage, TriageError } from './triage.mjs';
 import { FALLBACK_REPLY, guardReply, withoutPrices } from './replycheck.mjs';
 import { propose, decide, DECISIONS } from './dispatch.mjs';
@@ -173,6 +173,75 @@ export function createApp(config, deps = {}) {
     };
   }
 
+  /** The pro sees only the jobs an owner approved for them, each with the tenant's words and that building's file. */
+  function proState(pro) {
+    const jobs = store.db.requests
+      .filter((r) => r.proposal.kind === 'offer' && r.proposal.pro?.id === pro.id && r.decision?.choice === 'approve')
+      .map((r) => {
+        const b = buildingOf(r);
+        return {
+          id: r.id,
+          createdAt: r.at,
+          approvedAt: r.decision.at,
+          address: b?.address ?? '',
+          unit: r.unit,
+          label: r.proposal.item.label,
+          priceUsd: r.proposal.item.priceUsd,
+          urgency: r.triage.urgency,
+          message: r.message,
+          summary: r.triage.summary,
+          // What other pros were paid is not this pro's business.
+          file: withoutPrices(b?.file ?? []).map(({ kind, text }) => ({ kind, text })),
+        };
+      })
+      .sort((a, b) => (a.approvedAt < b.approvedAt ? 1 : a.approvedAt > b.approvedAt ? -1 : 0));
+    return { pro: { name: pro.name, trade: pro.trade, licensed: pro.licensed, nextOpening: pro.nextOpening }, jobs };
+  }
+
+  // ---- The front door: a role, an address and a short code open one private link ----
+  const ENTER_NOT_FOUND = 'We could not find that address and code together. Check both, or ask whoever gave you the code.';
+  let enterTries = [];
+
+  /** Finds what the code opens. An address alone never opens anything; a wrong address and a wrong code look the same. */
+  function lookUp(role, address, code) {
+    const { buildings, bench } = store.db;
+    if (role === 'pro') {
+      const pro = bench.find((p) => p.code && same(normalizeCode(p.code), code));
+      return pro && { role, link: `/p/${pro.token}`, label: pro.name };
+    }
+    for (const b of buildings) {
+      if (!addressMatches(address, b.address)) continue;
+      if (role === 'owner' && b.ownerCode && same(normalizeCode(b.ownerCode), code)) return { role, link: `/o/${b.ownerToken}`, label: b.address };
+      if (role === 'tenant') {
+        const unit = b.units.find((u) => u.code && same(normalizeCode(u.code), code));
+        if (unit) return { role, link: `/t/${unit.token}`, label: `Unit ${unit.name} · ${streetLine(b.address)}` };
+      }
+    }
+    return null;
+  }
+
+  async function enter(req) {
+    const body = await readJson(req);
+    const role = ['tenant', 'owner', 'pro'].includes(body.role) ? body.role : null;
+    if (!role) return [400, { error: 'Pick who you are.' }];
+    const address = typeof body.address === 'string' ? body.address.trim().slice(0, 200) : '';
+    const code = normalizeCode(body.code).slice(0, 40);
+    if (role !== 'pro' && !address) return [400, { error: 'Enter your building\'s street address.' }];
+    if (!code) return [400, { error: 'Enter your access code.' }];
+    // Only wrong tries count, per caller, with a higher ceiling across all callers. Checked before the lookup,
+    // so a guesser past the limit learns nothing, not even whether a guess was right. The code is never logged.
+    const now = Date.now();
+    const who = clientOf(req);
+    enterTries = enterTries.filter((t) => now - t.at < 15 * 60_000);
+    if (enterTries.filter((t) => t.who === who).length >= 10 || enterTries.length >= 300) return [429, { error: 'Too many tries. Wait a few minutes and try again.' }];
+    const found = lookUp(role, address, code);
+    if (!found) {
+      enterTries.push({ at: now, who });
+      return [404, { error: ENTER_NOT_FOUND }];
+    }
+    return [200, found];
+  }
+
   function staffState() {
     const { buildings, bench, requests } = store.db;
     return {
@@ -248,6 +317,19 @@ export function createApp(config, deps = {}) {
   async function handleApi(req, res, url) {
     const parts = url.pathname.split('/').filter(Boolean).slice(1); // after "api"
     const [area, token, ...rest] = parts;
+
+    // ---- Front door: POST /api/enter ----
+    if (area === 'enter' && !token && req.method === 'POST') {
+      const [status, body] = await enter(req);
+      return sendJson(res, status, body);
+    }
+
+    // ---- Pro: /api/pro/<pro link> ----
+    if (area === 'pro' && token && TOKEN.test(token)) {
+      const pro = findPro(store.db, token);
+      if (!pro) return sendJson(res, 404, { error: 'This link is not working.' });
+      if (req.method === 'GET' && !rest.length) return sendJson(res, 200, proState(pro));
+    }
 
     // ---- Tenant: /api/tenant/<unit link> ----
     if (area === 'tenant' && token && TOKEN.test(token)) {
@@ -332,6 +414,16 @@ export function createApp(config, deps = {}) {
         await store.save();
         return sendJson(res, 201, staffState());
       }
+      if (req.method === 'POST' && sub === 'pros') {
+        try {
+          addPro(store.db, await readJson(req));
+        } catch (err) {
+          if (err.status) throw err;
+          return sendJson(res, 400, { error: err.message });
+        }
+        await store.save();
+        return sendJson(res, 201, staffState());
+      }
       if (req.method === 'POST' && sub === 'reset') {
         if (config.hosted) return sendJson(res, 403, { error: 'Reset is turned off on the hosted app.' });
         await store.reset();
@@ -341,7 +433,10 @@ export function createApp(config, deps = {}) {
 
     // Laptop only: links to try every screen. A hosted app never lists its private links without the staff password.
     if (req.method === 'GET' && area === 'demo-links' && !config.hosted) {
-      return sendJson(res, 200, { buildings: store.db.buildings.map((b) => ({ address: b.address, owner: `/o/${b.ownerToken}`, units: b.units.map((u) => ({ name: u.name, link: `/t/${u.token}` })) })) });
+      return sendJson(res, 200, {
+        buildings: store.db.buildings.map((b) => ({ address: b.address, owner: `/o/${b.ownerToken}`, ownerCode: b.ownerCode, units: b.units.map((u) => ({ name: u.name, link: `/t/${u.token}`, code: u.code })) })),
+        pros: store.db.bench.map((p) => ({ name: p.name, trade: p.trade, link: `/p/${p.token}`, code: p.code })),
+      });
     }
 
     return sendJson(res, 404, { error: 'Not found.' });
@@ -351,7 +446,7 @@ export function createApp(config, deps = {}) {
   // Behind a host's proxy the caller's address is the first entry of X-Forwarded-For; on a laptop it is the socket's.
   const clientOf = (req) => (config.hosted && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
 
-  const PAGES = { o: 'owner.html', t: 'tenant.html', staff: 'staff.html' };
+  const PAGES = { o: 'owner.html', t: 'tenant.html', p: 'pro.html', staff: 'staff.html' };
   const PRIVATE_HEADERS = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' };
 
   return http.createServer(async (req, res) => {
@@ -378,8 +473,8 @@ export function createApp(config, deps = {}) {
         return res.end(`window.SERV_CONFIG = ${JSON.stringify({ posthogKey: config.posthogKey, posthogHost: config.posthogHost, hosted: config.hosted })};`);
       }
 
-      // Private pages: /o/<owner link>, /t/<unit link>, /staff. The page asks the API for its data.
-      const privateMatch = url.pathname.match(/^\/(o|t)\/[^/]+\/?$/) || (url.pathname === '/staff' || url.pathname === '/staff/' ? ['', 'staff'] : null);
+      // Private pages: /o/<owner link>, /t/<unit link>, /p/<pro link>, /staff. The page asks the API for its data.
+      const privateMatch = url.pathname.match(/^\/(o|t|p)\/[^/]+\/?$/) || (url.pathname === '/staff' || url.pathname === '/staff/' ? ['', 'staff'] : null);
       const rel = privateMatch ? PAGES[privateMatch[1]] : url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
       const file = path.join(publicDir, path.normalize(rel));
       if (!file.startsWith(publicDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {

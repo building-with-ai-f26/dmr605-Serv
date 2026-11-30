@@ -4,9 +4,75 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { TRADES } from './pricelist.mjs';
 
 /** A private link is a random 128-bit value. Whoever holds the link is that owner or that tenant. */
 export const newToken = () => crypto.randomBytes(16).toString('base64url');
+
+// ---- Access codes: what a person types at the front door (with an address, except for a pro) ----
+// Six characters from an alphabet with no look-alikes (no 0/O, 1/I/L), shown as XXX-XXX.
+export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+/** What a person typed, as compared: upper case, no spaces or dashes. "k7p 4qx" -> "K7P4QX". */
+export const normalizeCode = (input) => (typeof input === 'string' ? input.toUpperCase().replace(/[\s-]+/g, '') : '');
+const showCode = (raw) => `${raw.slice(0, 3)}-${raw.slice(3)}`;
+
+/** Every code already handed out in this document, normalized. */
+function codesIn(db) {
+  const all = new Set();
+  for (const b of db.buildings ?? []) {
+    if (b.ownerCode) all.add(normalizeCode(b.ownerCode));
+    for (const u of b.units ?? []) if (u.code) all.add(normalizeCode(u.code));
+  }
+  for (const p of db.bench ?? []) if (p.code) all.add(normalizeCode(p.code));
+  return all;
+}
+
+/** A new random code, different from every other code in the document (and from those in `taken`). */
+export function newCode(db, taken = codesIn(db)) {
+  for (;;) {
+    let raw = '';
+    for (let i = 0; i < 6; i++) raw += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
+    if (!taken.has(raw)) {
+      taken.add(raw);
+      return showCode(raw);
+    }
+  }
+}
+
+// ---- Addresses: "37-12 84th St" must find "37-12 84th Street, Jackson Heights, Queens" ----
+const WORDS = {
+  st: 'street', str: 'street', ave: 'avenue', av: 'avenue', rd: 'road', blvd: 'boulevard', pl: 'place',
+  dr: 'drive', ln: 'lane', ct: 'court', ter: 'terrace', pkwy: 'parkway', hwy: 'highway', sq: 'square',
+  n: 'north', s: 'south', e: 'east', w: 'west',
+};
+const AREA_EXTRAS = new Set(['ny', 'nyc', 'new', 'york', 'usa']);
+
+/** Address text as comparable words: lower case, no punctuation or unit suffix, "37-12" -> "3712", "St" -> "street", "84th" -> "84". */
+export function addressWords(text) {
+  let s = String(text ?? '').toLowerCase();
+  s = s.replace(/\b(apt|apartment|unit|suite|ste|floor|fl)\b\.?\s*[a-z0-9-]*/g, ' ').replace(/#\s*[a-z0-9-]*/g, ' ');
+  s = s.replace(/(\d)\s*-\s*(\d)/g, '$1$2').replace(/[^a-z0-9\s]/g, ' ');
+  return s.split(/\s+/).filter(Boolean).map((w) => WORDS[w] ?? w.replace(/^(\d+)(st|nd|rd|th)$/, '$1'));
+}
+
+/**
+ * True when what a person typed names this building: the same house number and street name as the building's
+ * first address segment (before the first comma). Any words after that must belong to the building's city or
+ * borough (or be NY or a zip code), so "37-12 84th St, Queens" matches and "37-12 84th St Brooklyn" does not.
+ */
+export function addressMatches(input, buildingAddress) {
+  const [first, ...rest] = String(buildingAddress ?? '').split(',');
+  const want = addressWords(first);
+  const got = addressWords(input);
+  if (want.length < 2 || !/^\d+[a-z]?$/.test(want[0])) return false;
+  if (got.length < want.length || want.some((w, i) => got[i] !== w)) return false;
+  const area = new Set(addressWords(rest.join(' ')));
+  return got.slice(want.length).every((w) => area.has(w) || AREA_EXTRAS.has(w) || /^\d{5}$/.test(w));
+}
+
+/** The building's street line, for labels: "37-12 84th Street". */
+export const streetLine = (address) => String(address ?? '').split(',')[0].trim();
 
 export const BUILDING_KINDS = ['Two-family house', 'Three-family house', 'Four-family house', 'Other small building'];
 export const FILE_KINDS = ['shutoff', 'equipment', 'fixture', 'access', 'note'];
@@ -20,9 +86,11 @@ function demoBuilding() {
     ownerEmail: '',
     membershipUsdPerMonth: 30,
     ownerToken: newToken(),
+    // Fixed, made-up codes so local testing is easy. A hosted app has no demo data; its codes are random.
+    ownerCode: 'HQ4-7KM',
     units: [
-      { name: '1F', token: newToken() },
-      { name: '2F', token: newToken() },
+      { name: '1F', token: newToken(), code: 'TN2-4XB' },
+      { name: '2F', token: newToken(), code: 'TN2-8RD' },
     ],
     // The working building file: what any Serv pro should know before walking in.
     file: [
@@ -36,20 +104,26 @@ function demoBuilding() {
 }
 
 // Serv picks the pro. The owner does not choose from this list.
+// Each pro has a code (typed at the front door) and a private link (/p/<token>) to the jobs owners approved for them.
 const DEMO_BENCH = [
-  { id: 'pro-1', name: 'Rosa M.', trade: 'plumbing', blocksAway: 4, nextOpening: 'tomorrow, 9 to 11 am', licensed: 'NYC master plumber on file' },
-  { id: 'pro-2', name: 'Dev P.', trade: 'electrical', blocksAway: 9, nextOpening: 'tomorrow, 1 to 3 pm', licensed: 'NYC electrician license on file' },
-  { id: 'pro-3', name: 'Ana K.', trade: 'handyman', blocksAway: 2, nextOpening: 'today, 4 to 6 pm', licensed: 'Home improvement license on file' },
-  { id: 'pro-4', name: 'Pat O.', trade: 'heating', blocksAway: 6, nextOpening: 'tomorrow, 8 to 10 am', licensed: 'NYC master plumber on file' },
+  { id: 'pro-1', name: 'Rosa M.', trade: 'plumbing', blocksAway: 4, nextOpening: 'tomorrow, 9 to 11 am', licensed: 'NYC master plumber on file', code: 'PR5-R2S' },
+  { id: 'pro-2', name: 'Dev P.', trade: 'electrical', blocksAway: 9, nextOpening: 'tomorrow, 1 to 3 pm', licensed: 'NYC electrician license on file', code: 'PR5-D3V' },
+  { id: 'pro-3', name: 'Ana K.', trade: 'handyman', blocksAway: 2, nextOpening: 'today, 4 to 6 pm', licensed: 'Home improvement license on file', code: 'PR5-A6K' },
+  { id: 'pro-4', name: 'Pat O.', trade: 'heating', blocksAway: 6, nextOpening: 'tomorrow, 8 to 10 am', licensed: 'NYC master plumber on file', code: 'PR5-P8T' },
 ];
 
 /** A new document. Demo data is for laptops and tests only: a hosted app starts empty, so no made-up building reaches an owner. */
 export function seed({ demo = true } = {}) {
-  return { buildings: demo ? [demoBuilding()] : [], bench: demo ? DEMO_BENCH.map((p) => ({ ...p })) : [], requests: [], aiCalls: null };
+  return { buildings: demo ? [demoBuilding()] : [], bench: demo ? DEMO_BENCH.map((p) => ({ ...p, token: newToken() })) : [], requests: [], aiCalls: null };
 }
 
-/** Brings a document saved by an older version up to date (the Build 2 file held one `building` and one `file`). */
-export function migrate(db) {
+/**
+ * Brings a document saved by an older version up to date (the Build 2 file held one `building` and one `file`;
+ * later ones had no access codes and no pro links). Sets `report.changed` when it changed anything, so the
+ * caller saves once and the codes handed out here stay the same after the next restart.
+ */
+export function migrate(db, report = {}) {
+  const before = JSON.stringify(db);
   if (!db.buildings) {
     const old = db.building;
     db.buildings = old
@@ -61,6 +135,20 @@ export function migrate(db) {
   }
   db.bench ??= [];
   db.requests ??= [];
+  const taken = codesIn(db);
+  for (const b of db.buildings) {
+    b.ownerToken ||= newToken();
+    b.ownerCode ||= newCode(db, taken);
+    for (const u of b.units ?? []) {
+      u.token ||= newToken();
+      u.code ||= newCode(db, taken);
+    }
+  }
+  for (const p of db.bench) {
+    p.token ||= newToken();
+    p.code ||= newCode(db, taken);
+  }
+  report.changed = JSON.stringify(db) !== before;
   return db;
 }
 
@@ -77,6 +165,7 @@ export function addBuilding(db, input) {
   if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) throw new Error('That owner email does not look right.');
   const names = [...new Set((Array.isArray(input.units) ? input.units : []).map((u) => clean(u, 12)).filter(Boolean))];
   if (names.length < 1 || names.length > 8) throw new Error('List between 1 and 8 units, for example 1F, 2F.');
+  const taken = codesIn(db);
   const building = {
     id: `bldg-${crypto.randomBytes(4).toString('hex')}`,
     address,
@@ -85,7 +174,8 @@ export function addBuilding(db, input) {
     ownerEmail,
     membershipUsdPerMonth: 30,
     ownerToken: newToken(),
-    units: names.map((name) => ({ name, token: newToken() })),
+    ownerCode: newCode(db, taken),
+    units: names.map((name) => ({ name, token: newToken(), code: newCode(db, taken) })),
     file: [],
   };
   db.buildings.push(building);
@@ -101,6 +191,24 @@ export function addFileNote(building, input) {
   return note;
 }
 
+/** Adds a pro to Serv's bench from the staff form. Throws an Error with a message a person can act on. */
+export function addPro(db, input) {
+  const name = clean(input.name, 60);
+  if (name.length < 2) throw new Error('Enter the pro\'s name.');
+  if (!TRADES.includes(input.trade)) throw new Error('Pick a trade from the price list.');
+  const licensed = clean(input.licensed, 120);
+  if (!licensed) throw new Error('Note the license or insurance Serv has on file.');
+  const nextOpening = clean(input.nextOpening, 80) || 'ask Serv';
+  const raw = input.blocksAway;
+  const blocks = raw === '' || raw === undefined || raw === null ? 10 : Number(raw);
+  if (!Number.isFinite(blocks) || blocks < 0 || blocks > 500) throw new Error('Blocks away should be a number from 0 to 500.');
+  const pro = { id: `pro-${crypto.randomBytes(4).toString('hex')}`, name, trade: input.trade, blocksAway: Math.round(blocks), nextOpening, licensed, code: newCode(db), token: newToken() };
+  db.bench.push(pro);
+  return pro;
+}
+
+export const findPro = (db, token) => db.bench.find((p) => p.token === token) ?? null;
+
 export const findOwner = (db, token) => db.buildings.find((b) => b.ownerToken === token) ?? null;
 
 export function findTenant(db, token) {
@@ -114,8 +222,9 @@ export function findTenant(db, token) {
 /** Local store: one JSON file on this computer. Used for `npm start` on a laptop and in tests. */
 export function createStore(filePath, { demo = true } = {}) {
   let db;
+  const migrated = {};
   try {
-    db = migrate(JSON.parse(fs.readFileSync(filePath, 'utf8')));
+    db = migrate(JSON.parse(fs.readFileSync(filePath, 'utf8')), migrated);
   } catch {
     db = seed({ demo });
   }
@@ -123,6 +232,7 @@ export function createStore(filePath, { demo = true } = {}) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, JSON.stringify(db, null, 2));
   }
+  if (migrated.changed) save(); // keep the codes and links migrate handed out
   return {
     get db() {
       return db;
@@ -175,10 +285,13 @@ export async function openRemoteStore({ supabaseUrl, supabaseKey }, fetchImpl = 
   }
 
   const rows = await (await call(`${table}?id=eq.main&select=doc`)).json();
-  let db = rows[0]?.doc && migrate(rows[0].doc);
+  const migrated = {};
+  let db = rows[0]?.doc && migrate(rows[0].doc, migrated);
   if (!db) {
     db = seed({ demo });
     await write(db);
+  } else if (migrated.changed) {
+    await write(db); // save once, so the codes and links migrate handed out survive a restart
   }
 
   // Writes go one after another, so an earlier save can never land on top of a later one.
