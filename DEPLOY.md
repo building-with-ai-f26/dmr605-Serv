@@ -5,7 +5,9 @@ a paid AI key (a personal Claude subscription cannot serve other people), a data
 wipes the app's own disk on every deploy), and a cap on spending. The app refuses to start
 online until the first two are set, and prints what is missing.
 
-Owners and tenants never sign in: each gets a private link (`/o/...` for an owner, `/t/...` for a unit). Staff open `/staff` with the `STAFF_PASSWORD` and make buildings and links there. A hosted app starts empty, with no demo data.
+Owners, tenants and pros never sign in: each gets a private link (`/o/...` for an owner, `/t/...` for a unit, `/p/...` for a pro) and a short access code (`XXX-XXX`). At the front door (`/`) an owner or tenant types the street address and their code; a pro types only their code. An address alone opens nothing, and wrong tries are limited per caller. Staff open `/staff` with the `STAFF_PASSWORD` and make buildings, pros, links and codes there. A hosted app starts empty, with no demo data and no pros: add at least one pro per trade on the staff page's Bench tab, or every report goes to a person instead of an offer.
+
+When an app saved by an older version starts, it gives a code to every building, unit and pro that lacks one (and a link to every pro), then saves once, so the codes stay the same after later restarts.
 
 ## 1. AI key (OpenRouter)
 
