@@ -10,7 +10,7 @@
 
 | # | Check | Result |
 | --- | --- | --- |
-| 1 | Access controls (no sign-in, saved data) | Local: PASS. Live insert/delete with the public key: PENDING (see below) |
+| 1 | Access controls (no sign-in, saved data) | Local: PASS. Live insert/delete with the public key: PASS (both rejected, see "Live test") |
 | 2 | Secret key search, repo | PASS (see below) |
 | 2 | Secret key search, live site | PASS (see below) |
 | 3 | File storage | N/A. Photos are shrunk in the browser and kept inside the one JSON document; no storage bucket |
@@ -63,3 +63,5 @@ await fetch(u, { method: 'POST', headers: h, body: JSON.stringify({ id: 'sectest
 await fetch(u + '?id=eq.main', { method: 'DELETE', headers: h }).then(async r => [r.status, await r.text()]);        // expect no rows affected
 ```
 Screenshot the two results for submission.
+
+**Result (PASS):** the insert was rejected and the delete removed no rows, so the public key can neither write nor delete. Screenshot submitted with Build 3.
