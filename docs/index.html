@@ -167,8 +167,8 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 2: one full user action runs on my laptop with a real AI call. A tenant reports a problem, an AI model reads it against the building&rsquo;s file and the set price list, and the owner gets one card to approve.<br />
-        <strong>Demo:</strong> runs locally (<code>npm start</code>, then <code>http://localhost:3000</code>; setup in <a href="https://github.com/building-with-ai-f26/dmr605-Serv/blob/main/AGENTS.md">AGENTS.md</a>). Cloud app URL in Build 5.
+        <strong>Current Status:</strong> Build 4: live at <a href="https://dmr605-serv.onrender.com">dmr605-serv.onrender.com</a>. Everyone starts at the same front door, picks Tenant, Owner or Maintenance pro, and enters their street address and a short code. A tenant reports a repair, an AI model reads it against the building&rsquo;s file and the set price list, the owner approves one card, and the pro sees the job.<br />
+        <strong>Demo:</strong> <a href="https://dmr605-serv.onrender.com">dmr605-serv.onrender.com</a> (the first visit after a quiet spell can take 10 to 15 seconds while the free server wakes up). Local setup in <a href="https://github.com/building-with-ai-f26/dmr605-Serv/blob/main/AGENTS.md">AGENTS.md</a>.
       </p>
       <p><img src="img/build2-app-approved.png" alt="Serv Build 2 app: a tenant reports a dripping kitchen sink, Serv offers a $145 faucet fix with Rosa M., and the owner has approved" style="max-width:100%;border:1px solid #e3e7eb;border-radius:8px" /><br />
         <span class="meta">The full action on my Windows laptop: a tenant&rsquo;s message, one real AI call through Claude Code (7.0 seconds, $0.020 API-equivalent), a $145 offer from the set price list, and the owner&rsquo;s approval. Rosa M. and the building are made-up demo data.</span></p>
@@ -184,11 +184,37 @@
       </p>
     </section>
 
+    <!-- BUILD 4 TESTING EVIDENCE -->
+    <section id="testing">
+      <h2>Build 4 Testing: Track B (User Experience)</h2>
+      <p><strong>Goal given to testers (one sentence):</strong> &ldquo;Your kitchen sink is dripping and you live in this apartment: use this site to tell your building about it, then tell me what you think happens next.&rdquo; Testers got the site link, the street address and a unit code, were told PostHog records the visit, and got no help while they tried.</p>
+      <h3>Round 0: AI persona walkthrough (not user testing)</h3>
+      <p class="meta">Before asking real people, I had an AI script a phone browser as two literal first-timers (a 24-year-old tenant and a 67-year-old owner) to catch obvious snags. These are hypotheses, not evidence about real users.</p>
+      <ul>
+        <li><strong>Address typing was rejected.</strong> &ldquo;37 12 84 st&rdquo; and &ldquo;84 Steet&rdquo; failed even with the right code, and the error didn&rsquo;t say which part was wrong.</li>
+        <li><strong>Back button dead end</strong> on the front door: the role stayed picked but the address step stayed hidden.</li>
+        <li><strong>Promises the app can&rsquo;t keep:</strong> &ldquo;we&rsquo;ll text you&rdquo; with no phone number collected, and &ldquo;this page updates&rdquo; with no refresh.</li>
+        <li><strong>Key buttons below the fold:</strong> the owner&rsquo;s Approve button sat about 1,100 px down a phone screen.</li>
+      </ul>
+      <h3>Round 1: real testers outside class</h3>
+      <p>[FILL IN after testing: N people, who they were (no names), device, whether they finished, time to submit, where the PostHog replays show them hesitating, misclicking or waiting, and one quote each.]</p>
+      <h3>Top three fixes shipped, before and after</h3>
+      <ol>
+        <li><strong>No way in without a private link &rarr; one front door.</strong> Before, the home page only said &ldquo;Have a link from Serv?&rdquo;, so a stranger had nowhere to go. After, everyone picks who they are and enters address and code.<br />
+          <img src="img/build4/before-landing.png" alt="Before: the home page only explains Serv and asks whether you have a private link" style="max-width:48%;border:1px solid #e3e7eb;border-radius:8px;margin-top:8px" />
+          <img src="img/build4/after-landing.png" alt="After: a front door with a drawing of a two-family house and three role choices: Tenant, Owner, Maintenance pro" style="max-width:48%;border:1px solid #e3e7eb;border-radius:8px;margin-top:8px" /></li>
+        <li><strong>Address typing rejected &rarr; forgiving match and clearer error.</strong> Before: <img src="img/build4/before-address-rejected.png" alt="Before: a correct code with the address typed as 37 12 84 st is rejected with a generic error" style="max-width:48%;border:1px solid #e3e7eb;border-radius:8px;margin-top:8px" /> [After screenshot]</li>
+        <li><strong>Approve buried below the fold &rarr; price and Approve right under the summary, with a clear confirmation.</strong> Before: <img src="img/build4/before-owner-approve.png" alt="Before: the owner's approve button sits far below the fold" style="max-width:48%;border:1px solid #e3e7eb;border-radius:8px;margin-top:8px" /> [After screenshot]</li>
+      </ol>
+      <p class="meta">[Swap or re-rank these three if the real testers&rsquo; replays point somewhere else.]</p>
+    </section>
+
     <!-- LIVING PRD (Updated every week!) -->
     <section id="prd">
       <h2>Living PRD (Product Requirements Document)</h2>
       <p class="meta">Updated every week as we test with real users and learn what works.</p>
 
+      <p class="meta"><strong>PRD v4 (Nov 30): what testing changed.</strong> (1) <strong>Access:</strong> private links alone lost strangers, so there is now one front door for all three users; a street address plus a short code replaces the long link (an address alone never opens anything, since addresses are public). (2) <strong>A third user, the maintenance pro,</strong> now has a view of the jobs owners approved, with the building file &ldquo;before you go in&rdquo;; staff add pros to Serv&rsquo;s bench from the staff page. (3) <strong>Honest status:</strong> the app no longer promises a text message it cannot send; the page refreshes itself instead. Texting stays out of scope. [Add what the real testers changed.]</p>
       <p class="meta"><strong>PRD v3 (Nov 24): hosting, database, security.</strong> Hosting: Render running the repo's Dockerfile (a Node server cannot run on GitHub Pages). Database: Supabase free plan, one JSON document in an <code>app_state</code> table with Row Level Security on and no public policy; only the server's secret key can touch it, and the browser never talks to the database. AI: OpenRouter with a credit limit set on the key plus a daily call cap in the app. Security: private links for owners and tenants, password for staff, per-unit report limit, login throttling, no secrets in the repo or the page. Details in <a href="https://github.com/building-with-ai-f26/dmr605-serv/blob/main/SECURITY.md">SECURITY.md</a>. The product itself (PRD v2 below) is unchanged.</p>
       <p class="meta"><strong>PRD v2 (Nov 15).</strong> The product changed this week. v1 was a marketplace where renters pick a pro. v2 is a managed service for small landlords. Why is in the Build 2 log below.</p>
 
@@ -276,10 +302,13 @@
       <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Chosen track:</strong> Track B (user experience). Serv&rsquo;s biggest risk is whether a stranger can get in and report a repair without help; the AI already falls back to a person when unsure.</li>
+          <li><strong>What shipped:</strong> Nov 29: one front door with a role picker (tenant, owner, maintenance pro), address + code sign-in, a pro jobs view, a staff form to add pros, and a redesign rooted in Queens two-family houses (PR #12). Nov 30: fixes from testing: forgiving address match, clearer errors, the back-button dead end, honest status that refreshes itself, and Approve moved above the fold [PR #].</li>
+          <li><strong>Results and improvements:</strong> See <a href="#testing">Build 4 Testing</a> for what testers tried, where they struggled, and before/after screenshots. [One-line summary of the real testers.]</li>
+          <li><strong>What I learned:</strong> [e.g. the biggest snag was getting in, not the AI.]</li>
+          <li><strong>What broke:</strong> [e.g. Render free tier cold start of about 13 s on the first visit.]</li>
+          <li><strong>PRD v4 changes:</strong> one front door for three users, a pro view, honest status (details at the top of the PRD).</li>
+          <li><strong>Cost & time this week:</strong> $[0.00] &middot; [N] hours, commits on Nov 29 and Nov 30</li>
         </ul>
       </div>
 
