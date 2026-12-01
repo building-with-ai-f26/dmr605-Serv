@@ -512,9 +512,9 @@ test('staff sign-in: wrong passwords from a stranger do not lock out the right o
 });
 
 test('reply: a price or a stretch of the building file never reaches the tenant', async () => {
-  const file = [{ id: 'f5', kind: 'access', text: 'The 2F tenant works nights. Knock after 2 pm. The owner keeps a spare key for both units.' }];
+  const file = [{ id: 'f1', kind: 'shutoff', text: 'Main water shutoff: basement, behind the boiler, red handle. Each sink also has its own shutoff underneath.' }];
   assert.equal(guardReply('The last repair cost $145.', file), FALLBACK_REPLY);
-  assert.equal(guardReply('Your neighbor: the 2F tenant works nights. Knock after 2 pm.', file), FALLBACK_REPLY);
+  assert.equal(guardReply('FYI: the main water shutoff is in the basement, behind the boiler, red handle.', file), FALLBACK_REPLY);
   assert.equal(guardReply('', file), FALLBACK_REPLY);
   assert.equal(guardReply('Thanks, we are on it.', file), 'Thanks, we are on it.');
   const job = [{ id: 'job-1', kind: 'job', text: '2026-11-01: Fix a faucet in 2F. Sent Pat R. at $145. Tenant said: "drip"' }];

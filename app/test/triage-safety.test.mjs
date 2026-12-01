@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { asData, buildUserText, checkTriage, EMERGENCY_LINE, FALLBACK_REPLY, SYSTEM_PROMPT } from '../triage.mjs';
 
-const building = { kind: 'Two-family house', address: '37-12 84th Street, Jackson Heights, Queens', units: ['1F', '2F'] };
+const building = { kind: 'Two-family house', address: '1 Demo Lane, Queens', units: ['1F', '2F'] };
 const file = [{ id: 'f1', kind: 'shutoff', text: 'Main water shutoff: basement, behind the boiler.' }];
 const count = (text, piece) => text.split(piece).length - 1;
 

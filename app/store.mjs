@@ -40,8 +40,8 @@ export function newCode(db, taken = codesIn(db)) {
   }
 }
 
-// ---- Addresses: "37-12 84th St" must find "37-12 84th Street, Jackson Heights, Queens" ----
-// People type addresses loosely ("37 12 84 st", "37-12 84 Steet", "3712 84th street 2F"). The code is the secret,
+// ---- Addresses: "12-34 Demo Ln" must find "12-34 Demo Lane, Queens" ----
+// People type addresses loosely ("12 34 demo ln", "12-34 Demo Lnae", "1234 demo lane 2F"). The code is the secret,
 // so the address only has to name the right building: same house number, same street, and nothing that points elsewhere.
 const WORDS = {
   st: 'street', str: 'street', ave: 'avenue', av: 'avenue', rd: 'road', blvd: 'boulevard', pl: 'place',
@@ -53,7 +53,7 @@ const AREA_EXTRAS = new Set(['ny', 'nyc', 'new', 'york', 'usa']);
 // Words people add for which apartment they mean. Ignored after the street, like "Apt 2F".
 const UNIT_WORDS = new Set(['front', 'rear', 'back', 'top', 'bottom', 'upper', 'lower', 'basement', 'bsmt', 'ground', 'upstairs', 'downstairs']);
 
-/** Address text as comparable words: lower case, no punctuation or unit suffix, "37-12" -> "3712", "St" -> "street", "84th" -> "84". */
+/** Address text as comparable words: lower case, no punctuation or unit suffix, "12-34" -> "1234", "Ln" -> "lane", "2nd" -> "2". */
 export function addressWords(text) {
   let s = String(text ?? '').toLowerCase();
   s = s.replace(/\b(apt|apartment|unit|suite|ste|floor|fl)\b\.?\s*[a-z0-9-]*/g, ' ').replace(/#\s*[a-z0-9-]*/g, ' ');
@@ -80,12 +80,12 @@ function nearType(word, type) {
 
 /**
  * True when what a person typed names this building. Compared with the building's first address segment (before
- * the first comma), split into house number ("3712"), street core ("84", or "west 4") and street type ("street"):
- * - the house number's digits, which may be typed with a dash, a space or nothing ("37-12", "37 12", "3712");
- * - then the street core, word for word ("84th" and "84" are the same);
- * - then the street type, which may be left out or misspelled, but may not be another type ("84th Ave" is not "84th St");
+ * the first comma), split into house number ("1234"), street core ("demo", "2", or "west 4") and street type ("lane"):
+ * - the house number's digits, which may be typed with a dash, a space or nothing ("12-34", "12 34", "1234");
+ * - then the street core, word for word ("2nd" and "2" are the same);
+ * - then the street type, which may be left out or misspelled, but may not be another type ("Demo Rd" is not "Demo Ln");
  * - then only words that belong to the building's area (city, borough, NY, a zip code) or name a unit ("2F", "rear").
- * So "37-12 84th St, Queens" matches and "37-12 84th St Brooklyn" or "37-14 84th St" does not.
+ * So "12-34 Demo Ln, Queens" matches and "12-34 Demo Ln Brooklyn" or "12-36 Demo Ln" does not.
  */
 export function addressMatches(input, buildingAddress) {
   const [first, ...rest] = String(buildingAddress ?? '').split(',');
@@ -111,7 +111,7 @@ export function addressMatches(input, buildingAddress) {
   return false;
 }
 
-/** The building's street line, for labels: "37-12 84th Street". */
+/** The building's street line, for labels: "1 Demo Lane". */
 export const streetLine = (address) => String(address ?? '').split(',')[0].trim();
 
 export const BUILDING_KINDS = ['Two-family house', 'Three-family house', 'Four-family house', 'Other small building'];
@@ -120,7 +120,7 @@ export const FILE_KINDS = ['shutoff', 'equipment', 'fixture', 'access', 'note'];
 function demoBuilding() {
   return {
     id: 'bldg-1',
-    address: '37-12 84th Street, Jackson Heights, Queens',
+    address: '1 Demo Lane, Queens',
     kind: 'Two-family house',
     ownerName: 'Demo owner',
     ownerEmail: '',
@@ -138,7 +138,6 @@ function demoBuilding() {
       { id: 'f2', kind: 'equipment', text: 'Electrical panel: basement stairwell, 100 amp, breakers labeled by floor.' },
       { id: 'f3', kind: 'equipment', text: 'Boiler: Weil-McLain gas steam boiler, serviced October 2026. One-pipe steam radiators.' },
       { id: 'f4', kind: 'fixture', text: 'Kitchen faucet in 2F: Moen single-handle. Cartridge (Moen 1225) replaced March 2026.' },
-      { id: 'f5', kind: 'access', text: 'The 2F tenant works nights. Knock after 2 pm. The owner keeps a spare key for both units.' },
     ],
   };
 }

@@ -114,7 +114,7 @@ function buildingCard(b) {
 
 function addBuildingForm() {
   const f = {
-    address: el('input', { required: true, maxLength: 160, placeholder: '37-12 84th Street, Jackson Heights, Queens', autocomplete: 'off' }),
+    address: el('input', { required: true, maxLength: 160, placeholder: '1 Demo Lane, Queens', autocomplete: 'off' }),
     kind: el('select', {}, KINDS.map((k) => el('option', { value: k, text: k }))),
     ownerName: el('input', { required: true, maxLength: 80, autocomplete: 'off' }),
     ownerEmail: el('input', { type: 'email', maxLength: 120, autocomplete: 'off' }),

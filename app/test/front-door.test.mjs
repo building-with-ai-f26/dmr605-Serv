@@ -23,34 +23,37 @@ async function start(t, env = {}) {
 }
 
 const CODE_SHAPE = new RegExp(`^[${CODE_ALPHABET}]{3}-[${CODE_ALPHABET}]{3}$`);
-const BLDG = '37-12 84th Street, Jackson Heights, Queens';
+const BLDG = '12-34 Demo Lane, Demo Heights, Queens';
 
 test('address: short and long forms of the same street match', () => {
-  for (const typed of ['37-12 84th St', '37-12 84th Street, Jackson Heights, Queens', '3712 84 st', '37 - 12 84th St.', '37-12 84TH STREET', '37-12 84th St Apt 2F', '37-12 84th St #2F, Queens', '37-12 84th St, Queens, NY 11372', '37-12 84th street jackson heights']) {
+  for (const typed of ['12-34 Demo Ln', '12-34 Demo Lane, Demo Heights, Queens', '1234 demo ln', '12 - 34 Demo Ln.', '12-34 DEMO LANE', '12-34 Demo Ln Apt 2F', '12-34 Demo Ln #2F, Queens', '12-34 Demo Ln, Queens, NY 11372', '12-34 demo lane demo heights']) {
     assert.equal(addressMatches(typed, BLDG), true, typed);
   }
   assert.equal(addressMatches('12 W 4th Ave', '12 West Fourth Avenue'.replace('Fourth', '4th')), true, 'w -> west, ave -> avenue');
   assert.equal(addressMatches('5 Main Blvd', '5 Main Boulevard, Queens'), true);
+  assert.equal(addressMatches('7 2 Ave', '7 2nd Avenue, Demo Town'), true, '"2nd" and "2" are the same street');
 });
 
 test('address: a different number, street, or borough does not match', () => {
-  for (const typed of ['37-14 84th St', '37-12 85th St', '37-12 84th Ave', '84th St', '37-12', '', '37-12 84th St Brooklyn', '37-12 84th St Ext', 'x'.repeat(300)]) {
+  for (const typed of ['12-36 Demo Ln', '12-34 Dmeo Ln', '12-34 Demo Rd', 'Demo Ln', '12-34', '', '12-34 Demo Ln Brooklyn', '12-34 Demo Ln Ext', 'x'.repeat(300)]) {
     assert.equal(addressMatches(typed, BLDG), false, typed);
   }
-  assert.deepEqual(addressWords('37-12 84th St., Apt 2F'), ['3712', '84', 'street']);
+  assert.equal(addressMatches('7 3rd Ave', '7 2nd Avenue, Demo Town'), false, 'another numbered street');
+  assert.deepEqual(addressWords('12-34 Demo Ln., Apt 2F'), ['1234', 'demo', 'lane']);
+  assert.deepEqual(addressWords('7 2nd Ave'), ['7', '2', 'avenue']);
 });
 
 test('address: loose typing from real people still finds the building', () => {
-  for (const typed of ['37 12 84 st', '37 12 84th st', '37-12 84 Steet', '37-12 84th St 2F', '37-12 84th St, Jackson Hts', '3712 84th street', '37-12 84th Stret', '37-12 84th St rear', '37-12 84th']) {
+  for (const typed of ['12 34 demo ln', '12 34 Demo Lane', '12-34 Demo Lan', '12-34 Demo Ln 2F', '12-34 Demo Ln, Demo Hts', '1234 demo lane', '12-34 Demo Lne', '12-34 Demo Ln rear', '12-34 Demo']) {
     assert.equal(addressMatches(typed, BLDG), true, typed);
   }
 });
 
 test('address: loose typing still rejects another house number, street, or street type', () => {
-  for (const typed of ['37-14 84th St', '37 14 84 st', '37-12 85th St', '37 12 85 st', '37-12 85 Steet', '37-12 84 Avenu', '37-12 84th Rd', '37-12 84th St Astoria', '3712 st', '37 12']) {
+  for (const typed of ['12-36 Demo Ln', '12 36 demo ln', '12-34 Dmeo Ln', '12 34 dmeo ln', '12-34 Dmeo Lne', '12-34 Demo Raod', '12-34 Demo Rd', '12-34 Demo Ln Astoria', '1234 ln', '12 34']) {
     assert.equal(addressMatches(typed, BLDG), false, typed);
   }
-  assert.equal(addressMatches('37-12 84 Steet', '37-12 84th Avenue, Queens'), false, 'a misspelled street is not an avenue');
+  assert.equal(addressMatches('12-34 Demo Lne', '12-34 Demo Road, Queens'), false, 'a misspelled lane is not a road');
 });
 
 test('codes: shaped XXX-XXX from the safe alphabet, unique across the store, input ignores case, spaces and dashes', () => {
@@ -93,48 +96,48 @@ test('migrate: gives codes and links to anything without them, reports the chang
 test('enter: tenant, owner and pro codes open the right private link', async (t) => {
   const s = await start(t);
   const b = s.building;
-  const tenant = await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'tn2 8rd' });
+  const tenant = await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'tn2 8rd' });
   assert.equal(tenant.status, 200);
-  assert.deepEqual(await tenant.json(), { role: 'tenant', link: `/t/${b.units[1].token}`, label: 'Unit 2F · 37-12 84th Street' });
-  const owner = await (await s.send('/api/enter', { role: 'owner', address: '37-12 84th Street, Jackson Heights, Queens', code: 'HQ4-7KM' })).json();
+  assert.deepEqual(await tenant.json(), { role: 'tenant', link: `/t/${b.units[1].token}`, label: 'Unit 2F · 1 Demo Lane' });
+  const owner = await (await s.send('/api/enter', { role: 'owner', address: '1 Demo Lane, Queens', code: 'HQ4-7KM' })).json();
   assert.deepEqual(owner, { role: 'owner', link: `/o/${b.ownerToken}`, label: b.address });
   const pro = await (await s.send('/api/enter', { role: 'pro', code: 'pr5r2s' })).json();
   assert.equal(pro.link, `/p/${s.store.db.bench[0].token}`);
   assert.equal(pro.label, 'Rosa M.');
   // A unit code does not open the owner view, and the owner code does not open a unit.
-  assert.equal((await s.send('/api/enter', { role: 'owner', address: '37-12 84th St', code: 'TN2-8RD' })).status, 404);
-  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'HQ4-7KM' })).status, 404);
+  assert.equal((await s.send('/api/enter', { role: 'owner', address: '1 Demo Ln', code: 'TN2-8RD' })).status, 404);
+  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'HQ4-7KM' })).status, 404);
 });
 
 test('enter: loosely typed addresses open the page; a near-miss address with the right code gets the plain 404', async (t) => {
   const s = await start(t);
   const b = s.building;
-  const maya = await s.send('/api/enter', { role: 'tenant', address: '37 12 84 st', code: 'tn2 8rd' });
+  const maya = await s.send('/api/enter', { role: 'tenant', address: '1 demo ln', code: 'tn2 8rd' });
   assert.equal(maya.status, 200);
   assert.equal((await maya.json()).link, `/t/${b.units[1].token}`);
-  const ortiz = await s.send('/api/enter', { role: 'owner', address: '37-12 84 Steet', code: 'HQ4 7KM' });
+  const ortiz = await s.send('/api/enter', { role: 'owner', address: '1 Demo Lan', code: 'HQ4 7KM' });
   assert.equal(ortiz.status, 200);
   assert.equal((await ortiz.json()).link, `/o/${b.ownerToken}`);
-  const nearMiss = await s.send('/api/enter', { role: 'tenant', address: '37-14 84th St', code: 'TN2-8RD' });
-  const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '37 12 84 st', code: 'ZZZ-ZZZ' });
+  const nearMiss = await s.send('/api/enter', { role: 'tenant', address: '2 Demo Ln', code: 'TN2-8RD' });
+  const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '1 demo ln', code: 'ZZZ-ZZZ' });
   assert.equal(nearMiss.status, 404);
   assert.deepEqual(await nearMiss.json(), await wrongCode.json(), 'wrong address and wrong code look the same');
 });
 
 test('enter: a wrong code and a wrong address get the same 404; bad input gets a 400', async (t) => {
   const s = await start(t);
-  const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'ZZZ-ZZZ' });
+  const wrongCode = await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'ZZZ-ZZZ' });
   const wrongAddress = await s.send('/api/enter', { role: 'tenant', address: '99-99 1st Ave', code: 'TN2-8RD' });
   assert.equal(wrongCode.status, 404);
   assert.equal(wrongAddress.status, 404);
   const [a, b] = [await wrongCode.json(), await wrongAddress.json()];
   assert.deepEqual(a, b);
   assert.match(a.error, /couldn't match that address and code\. Codes look like K7P-4QX/);
-  assert.doesNotMatch(JSON.stringify(a), /ZZZ|TN2|37-12|84th/, 'the answer repeats nothing typed');
+  assert.doesNotMatch(JSON.stringify(a), /ZZZ|TN2|Demo|Ln/, 'the answer repeats nothing typed');
   assert.deepEqual(await (await s.send('/api/enter', { role: 'landlord', address: 'x', code: 'x' })).json(), { error: 'Pick who you are.' });
-  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: ' - ' })).status, 400);
+  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: ' - ' })).status, 400);
   assert.equal((await s.send('/api/enter', { role: 'owner', address: '', code: 'HQ4-7KM' })).status, 400);
-  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St' })).status, 400);
+  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln' })).status, 400);
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: 37, code: ['x'] })).status, 400);
   assert.equal((await s.send('/api/enter')).status, 404, 'GET is not a route');
 });
@@ -146,7 +149,7 @@ test('enter: wrong tries are limited per caller, and past the limit even a right
   const limited = await s.send('/api/enter', { role: 'pro', code: 'PR5-R2S' });
   assert.equal(limited.status, 429);
   assert.deepEqual(await limited.json(), { error: 'Too many tries. Wait a few minutes and try again.' });
-  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '37-12 84th St', code: 'TN2-8RD' })).status, 429);
+  assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'TN2-8RD' })).status, 429);
 });
 
 test('pro: sees only the jobs an owner approved for them, newest first, with the tenant words and the file', async (t) => {
@@ -220,7 +223,7 @@ test('a hosted app with an empty bench lists no demo codes and no demo links', a
   const s = await start(t, { HOST: '0.0.0.0', AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-v1-test', STAFF_PASSWORD: 'correct horse' });
   assert.equal(s.store.db.bench.length, 0);
   assert.equal((await s.send('/api/demo-links')).status, 404);
-  assert.equal((await s.send('/api/enter', { role: 'owner', address: '37-12 84th St', code: 'HQ4-7KM' })).status, 404);
+  assert.equal((await s.send('/api/enter', { role: 'owner', address: '1 Demo Ln', code: 'HQ4-7KM' })).status, 404);
 });
 
 test('demo links (laptop) include the codes', async (t) => {
