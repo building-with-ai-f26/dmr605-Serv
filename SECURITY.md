@@ -4,7 +4,7 @@
 
 **Live URL:** https://dmr605-serv.onrender.com (Render, Docker; Supabase database; OpenRouter free model on a $0 key).
 
-**Status (Nov 24):** local and live-site checks are done and passed. Still PENDING: the Supabase public-key insert/delete test (run in the browser console, commands under "Live test") and the manual database backup.
+**Status (Dec 1):** local and live-site checks passed on Nov 24. The Supabase public-key insert/delete test passed (see "Live test"), the manual database backup is done, and the OpenRouter key has a $10 credit limit. Nothing is pending.
 
 ## What I checked
 
@@ -14,8 +14,8 @@
 | 2 | Secret key search, repo | PASS (see below) |
 | 2 | Secret key search, live site | PASS (see below) |
 | 3 | File storage | N/A. Photos are shrunk in the browser and kept inside the one JSON document; no storage bucket |
-| 4 | Protect production from the agent | Ask-me-first list in `AGENTS.md`; manual Supabase backup PENDING (command below) |
-| 5 | Spending caps and rate limits | In code: PASS. OpenRouter credit limit PENDING |
+| 4 | Protect production from the agent | Ask-me-first list in `AGENTS.md`; manual Supabase backup: DONE (exported as JSON, kept out of the repo because it holds private links and codes) |
+| 5 | Spending caps and rate limits | In code: PASS (`AI_DAILY_CALL_LIMIT`, 200 calls a day; 5 reports per unit a day). OpenRouter key credit limit: SET, $10 |
 | 6 | Dependencies | PASS: no packages (`package.json` has no dependencies), so `npm audit` has nothing to flag |
 | 7 | Agent security review | Done, see attack log |
 
@@ -47,11 +47,11 @@ Live-site search (PASS, Nov 24): fetched `/`, `/config.js`, `/common.js`, `/anal
 - Deploy bug, not a security hole: the first Render start failed with Supabase 403 (42501) because the SQL lacked `grant ... to service_role`. Fixed in `DEPLOY.md`. This also confirms the table is closed to everything except the server's role.
 
 ## Remaining issues (honest list)
-1. The Supabase public-key insert/delete test and the manual backup still need to be run and screenshotted (see below).
+1. Backups are manual: the Supabase free plan has no downloadable automatic backups, so `app_state` is exported by hand (`select * from app_state;`, download as JSON) before any change to the table or the data.
 2. No Content-Security-Policy header yet. Other headers (`nosniff`, `X-Frame-Options`, `no-referrer`) are set.
 3. Everything is one JSON document in one row: fine for a 10-owner trial, not for scale. Photos inflate it.
 4. Per-visitor rate limits are per unit link and per staff login attempt, not per IP, on the report route.
-5. The AI runs on a free OpenRouter model ($0 spend), so the spending cap is trivially met, but the free model is rate-limited and often unsure; reports then go to a person. Before using a paid key, set a credit limit on it.
+5. The AI runs on a free OpenRouter model ($0 spent so far), which is rate-limited and often unsure; reports then go to a person. The key has a $10 credit limit, as PRD v3 says, so if the app ever calls a paid model it cannot spend more than $10 even if the app's daily count is wrong.
 6. Single staff password, no per-person accounts.
 
 ## Live test (run after deploy, with the project's public `sb_publishable_` / anon key)
