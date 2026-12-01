@@ -97,7 +97,7 @@
         <div id="door-part">
         <label class="field" id="address-field">Street address
           <span class="addr-wrap">
-            <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="37-12 84th Street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
+            <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="1 Demo Lane" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
             <ul id="addr-list" class="addr-list" role="listbox" aria-label="NYC addresses" hidden></ul>
           </span>
           <span class="help">Start typing and pick your building, or type the house number and street.</span>
@@ -166,7 +166,7 @@
     });
 
 
-    // GeoSearch names streets in capitals ("37-12 84 STREET"). People write "37-12 84th Street".
+    // GeoSearch names streets in capitals with bare numbers ("1 DEMO LANE", "40 STREET"). People write "1 Demo Lane" and "40th Street".
     const STREET_WORDS = /^(street|st|avenue|ave|road|rd|place|pl|drive|dr|lane|ln|terrace|ter|court|ct|boulevard|blvd|way|parkway|pkwy|walk|crescent|loop)$/i;
     const ordinal = (n) => {
       const v = Number(n) % 100;
@@ -180,7 +180,7 @@
         return /\d/.test(w) ? w.toLowerCase() : titleWord(w);
       }).join(' ');
     }
-    // One suggestion: what goes in the box ("37-12 84th Street, Queens"), and a quieter line with the neighborhood and ZIP.
+    // One suggestion: what goes in the box ("1 Demo Lane, Queens"), and a quieter line with the neighborhood and ZIP.
     function suggestion(p) {
       const street = streetName(p.name);
       const sub = `${[p.neighbourhood, p.borough].filter(Boolean).join(', ')} ${p.postalcode || ''}`.trim();
