@@ -1,6 +1,6 @@
 /* Serv: one stylesheet for every page. Mobile first; wider screens add space, not new layouts.
-   Look: a Queens block and the super's clipboard. Warm paper, deep stoop-railing green, manila repair tags,
-   Queens brick and a little sun yellow, drawn as flat, overlapping shapes (the art is in /art, original to Serv).
+   Look: a city block of small buildings and the super's clipboard. Warm paper, deep stoop-railing green, manila repair tags,
+   red brick and a little sun yellow, drawn as flat, overlapping shapes (the art is in /art, original to Serv).
    Three type voices:
    - Bricolage Grotesque (display): a friendly grotesque with ink-trap quirks, confident like a hand-painted
      storefront sign, and its name means building with whatever tools are at hand.
@@ -59,7 +59,7 @@ a { color: var(--brand); }
 
 /* ---- Page frame ---- */
 .bar { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-/* A strip of Queens rooflines hangs under the bar on every page. */
+/* A strip of city rooflines hangs under the bar on every page. */
 .bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: url(/art/rooflines.svg) repeat-x 0 0 / auto 14px; opacity: .9; pointer-events: none; }
 .bar-in { max-width: 640px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .wide .bar-in, .wide .page { max-width: 1040px; }

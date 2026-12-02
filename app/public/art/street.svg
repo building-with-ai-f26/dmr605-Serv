@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" fill="none">
-  <!-- Serv hero: a Queens block. A brick two-family, a sided two-family, a small cottage, a street tree,
+  <!-- Serv hero: a New York City block of small buildings. A brick two-family with a water tank on the roof, a sided two-family, a brownstone walk-up, a street tree,
        a tenant's message going out, and a pro walking up with a toolbox. Original artwork for Serv. -->
   <circle cx="288" cy="176" r="150" fill="#e2eee7"/>
-  <circle cx="452" cy="78" r="26" fill="#f2b84b"/>
-  <circle cx="452" cy="78" r="38" fill="#f2b84b" opacity=".18"/>
+  <circle cx="500" cy="54" r="22" fill="#f2b84b"/>
+  <circle cx="500" cy="54" r="33" fill="#f2b84b" opacity=".18"/>
 
   <!-- ground and sidewalk -->
   <rect x="0" y="280" width="560" height="7" rx="2" fill="#cfc4ad"/>
@@ -52,14 +52,25 @@
   <rect x="306" y="226" width="34" height="30" rx="2" fill="#fbf8f1" stroke="#1d5a46" stroke-width="2.5"/>
   <rect x="222" y="274" width="74" height="6" fill="#d8ccb2"/><rect x="218" y="269" width="82" height="5" fill="#e9e0cc"/>
 
-  <!-- house C: small cottage -->
-  <rect x="368" y="184" width="104" height="96" fill="#efe1bd"/>
-  <path d="M360 188 420 140l60 48z" fill="#5c4511"/>
-  <rect x="382" y="198" width="26" height="28" rx="2" fill="#fbf8f1" stroke="#5c4511" stroke-width="2.5"/>
-  <rect x="432" y="198" width="26" height="28" rx="2" fill="#f2b84b" opacity=".85" stroke="#5c4511" stroke-width="2.5"/>
-  <rect x="408" y="238" width="24" height="42" rx="1" fill="#b9583a"/>
-  <circle cx="427" cy="261" r="1.6" fill="#fbf8f1"/>
-  <rect x="402" y="274" width="36" height="6" fill="#d8ccb2"/>
+  <!-- building C: a three-story brownstone walk-up with a cornice and a stoop -->
+  <rect x="368" y="112" width="104" height="168" fill="#8a5a44"/>
+  <rect x="362" y="102" width="116" height="12" rx="2" fill="#5e3b2b"/>
+  <path d="M368 118h104" stroke="#5e3b2b" stroke-width="3" opacity=".5"/>
+  <rect x="382" y="128" width="26" height="32" rx="2" fill="#efe1bd"/><rect x="432" y="128" width="26" height="32" rx="2" fill="#fbf8f1"/>
+  <rect x="382" y="172" width="26" height="32" rx="2" fill="#fbf8f1"/><rect x="432" y="172" width="26" height="32" rx="2" fill="#f2b84b" opacity=".85"/>
+  <path d="M379 126h32M429 126h32M379 170h32M429 170h32" stroke="#5e3b2b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M382 144h26M432 144h26M382 188h26M432 188h26" stroke="#5e3b2b" stroke-width="2"/>
+  <rect x="432" y="220" width="26" height="34" rx="2" fill="#fbf8f1"/><path d="M432 237h26" stroke="#5e3b2b" stroke-width="2"/>
+  <path d="M380 220a14 14 0 0 1 28 0v40h-28z" fill="#133f31"/>
+  <circle cx="402" cy="242" r="1.6" fill="#f2b84b"/>
+  <path d="M376 260h36v5h-36zM370 265h42v5h-42zM364 270h48v5h-48zM358 275h54v5h-54z" fill="#d8ccb2"/>
+  <path d="M362 258v-8M412 258v-8" stroke="#2d3a34" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- a wooden water tank on the roof next door, as on so many city rooftops -->
+  <path d="M148 122l4-14M178 122l-4-14M156 122v-14M170 122v-14" stroke="#5c4511" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="146" y="80" width="34" height="30" rx="3" fill="#a0764c"/>
+  <path d="M146 90h34M146 100h34" stroke="#5c4511" stroke-width="2" opacity=".6"/>
+  <path d="M143 82l20-16 20 16z" fill="#5c4511"/>
 
   <!-- a tenant's message rising from the upstairs window: "something needs fixing" -->
   <path d="M302 34h62a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12h-40l-12 12v-12h-10a12 12 0 0 1-12-12V46a12 12 0 0 1 12-12z" fill="#fffdf8" stroke="#1d5a46" stroke-width="2.5" stroke-linejoin="round"/>
