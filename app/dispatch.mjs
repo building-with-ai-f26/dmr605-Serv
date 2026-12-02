@@ -27,8 +27,8 @@ export const DECISIONS = ['approve', 'pick_myself', 'decline'];
 
 /** Records the owner's answer. Approving adds the job to the building file. */
 export function decide(request, decision, building, now = new Date()) {
-  if (request.proposal.kind !== 'offer') throw new Error('Nothing to decide on this request.');
-  if (request.decision) throw new Error('This request already has a decision.');
+  if (request.proposal.kind !== 'offer') throw new Error('There’s nothing to decide on this one.');
+  if (request.decision) throw new Error('You’ve already answered this one.');
   request.decision = { choice: decision, at: now.toISOString() };
   if (decision === 'approve') {
     const { item, pro } = request.proposal;

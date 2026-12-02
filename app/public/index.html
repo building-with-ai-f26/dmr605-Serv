@@ -37,38 +37,38 @@
         <path d="M290 128v-14h16v14M286 114h24" opacity=".6" />
       </svg>
       <div>
-        <p class="eyebrow">For 2–4 family houses in Queens</p>
+        <p class="eyebrow">For two- to four-family homes in Queens</p>
         <h1>The super for buildings too small to have one.</h1>
-        <p>Tenants report a repair. Serv sorts it out, sends a vetted pro at a set price, and the owner approves in one tap.</p>
+        <p>Tell us what’s broken. We’ll line up a trusted local pro at a fair, set price, and the owner says yes with one tap.</p>
       </div>
     </div>
 
     <section class="card welcome" id="welcome" hidden aria-labelledby="welcome-title">
-      <h2 class="display" id="welcome-title" style="font-size:20px">Welcome back</h2>
-      <a class="btn primary big block ph-no-capture" id="continue" href="/"><span class="continue-text"><span id="continue-title">Continue to your building page</span><small id="continue-label" data-private></small></span><span aria-hidden="true">→</span></a>
-      <button class="btn link" type="button" id="forget">Not you? Forget this phone</button>
+      <h2 class="display" id="welcome-title" style="font-size:20px">Good to see you again</h2>
+      <a class="btn primary big block ph-no-capture" id="continue" href="/"><span class="continue-text"><span id="continue-title">Go to your building page</span><small id="continue-label" data-private></small></span><span aria-hidden="true">→</span></a>
+      <button class="btn link" type="button" id="forget">Not you? Sign out on this phone</button>
     </section>
 
     <form class="card" id="enter" novalidate>
       <fieldset>
-        <legend class="steps-head"><span class="step-no" aria-hidden="true">1</span>Who are you?</legend>
+        <legend class="steps-head"><span class="step-no" aria-hidden="true">1</span>First, who are you?</legend>
         <div class="roles">
           <label class="role" data-ph="role-tenant">
             <input type="radio" name="role" value="tenant" />
             <span class="role-icon" data-icon="door"></span>
-            <span class="role-text"><strong>Tenant</strong><span>Report a repair</span></span>
+            <span class="role-text"><strong>Tenant</strong><span>Something needs fixing</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
           <label class="role" data-ph="role-owner">
             <input type="radio" name="role" value="owner" />
             <span class="role-icon" data-icon="key"></span>
-            <span class="role-text"><strong>Owner</strong><span>Approve repairs for my building</span></span>
+            <span class="role-text"><strong>Owner</strong><span>Okay repairs for my building</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
           <label class="role" data-ph="role-pro">
             <input type="radio" name="role" value="pro" />
             <span class="role-icon" data-icon="wrench"></span>
-            <span class="role-text"><strong>Maintenance pro</strong><span>See my jobs</span></span>
+            <span class="role-text"><strong>Maintenance pro</strong><span>Find work or see my jobs</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
         </div>
@@ -77,20 +77,20 @@
       <fieldset id="details" hidden class="ph-no-capture" style="margin-top:22px">
         <legend class="steps-head"><span class="step-no" aria-hidden="true">2</span><span id="details-title">Your building</span></legend>
         <div id="pro-choice" hidden>
-          <div class="roles" role="radiogroup" aria-label="New to Serv, or already on the bench?">
+          <div class="roles" role="radiogroup" aria-label="New to Serv, or already working with us?">
             <label class="role compact" data-ph="pro-apply">
               <input type="radio" name="promode" value="apply" />
-              <span class="role-text"><strong>Apply to join Serv</strong><span>New to Serv? No code needed.</span></span>
+              <span class="role-text"><strong>I’d like to join Serv</strong><span>New here? You don’t need a code.</span></span>
               <span class="role-dot" aria-hidden="true"></span>
             </label>
             <label class="role compact" data-ph="pro-code">
               <input type="radio" name="promode" value="code" />
-              <span class="role-text"><strong>I already have a pro code</strong><span>Open the jobs owners approved for you.</span></span>
+              <span class="role-text"><strong>I already have a pro code</strong><span>See the jobs waiting for you.</span></span>
               <span class="role-dot" aria-hidden="true"></span>
             </label>
           </div>
           <div class="apply-box" id="apply-box">
-            <p>Tell Serv your trade and where you work. It takes about two minutes. A person at Serv reviews every pro before sending them work.</p>
+            <p>Tell us your trade and where you like to work. It takes about two minutes, and a real person on our team reads every application.</p>
             <a class="btn primary big block" id="apply-go" href="/join">Start my application <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -100,7 +100,7 @@
             <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="1 Demo Lane" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
             <ul id="addr-list" class="addr-list" role="listbox" aria-label="NYC addresses" hidden></ul>
           </span>
-          <span class="help">Start typing and pick your building, or type the house number and street.</span>
+          <span class="help">Start typing and pick your building from the list, or just type the house number and street.</span>
         </label>
         <label class="field">
           <span id="code-label">Code</span>
@@ -108,23 +108,23 @@
           <span class="help" id="code-help"></span>
         </label>
         <label class="check"><input type="checkbox" id="remember" /> Remember me on this phone</label>
-        <button class="btn primary big block" type="submit" id="go">Open my page</button>
+        <button class="btn primary big block" type="submit" id="go">Take me to my page</button>
         <p class="wake" id="wake" role="status" hidden></p>
         <p class="error" id="error" role="alert" hidden></p>
-        <p class="stuck" id="stuck" hidden>Still stuck? Ask your landlord or whoever gave you the code to resend it.</p>
+        <p class="stuck" id="stuck" hidden>Still not working? No worries. Ask your landlord, or whoever gave you the code, to send it again.</p>
         </div>
       </fieldset>
     </form>
 
     <ol class="how" aria-label="How Serv works">
-      <li>A tenant says what is broken.</li>
-      <li>Serv picks the fix, the price and a vetted pro.</li>
-      <li>The owner approves in one tap.</li>
+      <li>A tenant tells us what’s broken.</li>
+      <li>We match it to a fair, set price and a trusted local pro.</li>
+      <li>The owner says yes with one tap.</li>
     </ol>
 
     <div id="demo"></div>
   </main>
-  <p class="foot">Serv uses PostHog to record visits to this page: views, taps, and a replay of the screen. What you type is hidden in replays, and your address and code are never sent to PostHog. Address suggestions come from New York City&rsquo;s public GeoSearch service, which sees what you type in the address box.</p>
+  <p class="foot">To help us make Serv better, PostHog records visits to this page: what’s viewed, what’s tapped, and a replay of the screen. Anything you type is hidden in replays, and your address and code are never sent to PostHog. Address suggestions come from New York City&rsquo;s public GeoSearch service, which sees what you type in the address box.</p>
   <script src="/common.js"></script>
   <script>
     // The front door: pick who you are, give the building's address and your code, land on your own page.
@@ -135,9 +135,9 @@
     const KEY = 'serv.remember';
     const SAFE_LINK = /^\/(t|o|p)\/[A-Za-z0-9_-]+$/;
     const ROLE = {
-      tenant: { title: 'Your building and unit', code: 'Unit code', help: 'Your unit code is on the Serv notice posted in your building. Can’t find it? Ask your owner.' },
-      owner: { title: 'Your building', code: 'Owner code', help: 'Your owner code came from Serv when your building joined. Lost it? Ask Serv.' },
-      pro: { title: 'New to Serv?', code: 'Pro code', help: 'Your pro code came from Serv when you joined the bench. You don’t need an address.' },
+      tenant: { title: 'Where do you live?', code: 'Unit code', help: 'You’ll find your unit code on the Serv notice in your building. Can’t find it? Your landlord can send it to you.' },
+      owner: { title: 'Which building is yours?', code: 'Owner code', help: 'We sent your owner code when your building joined Serv. Lost it? Just ask us.' },
+      pro: { title: 'New to Serv?', code: 'Pro code', help: 'We sent your pro code when you joined. No address needed.' },
     };
 
     // "Remember me" keeps only the page link and its label on this phone, never the code.
@@ -153,7 +153,7 @@
     const saved = remembered();
     if (saved) {
       $('continue').href = saved.link;
-      $('continue-title').textContent = saved.link.startsWith('/p/') ? 'Continue to your jobs page' : 'Continue to your building page';
+      $('continue-title').textContent = saved.link.startsWith('/p/') ? 'Go to your jobs' : 'Go to your building page';
       $('continue-label').textContent = saved.label;
       $('continue-label').hidden = !saved.label;
       $('welcome').hidden = false;
@@ -161,7 +161,7 @@
     $('forget').addEventListener('click', () => {
       forget();
       $('welcome').hidden = true;
-      announce('Forgotten on this phone. Pick who you are to start again.');
+      announce('Done. This phone won’t remember you anymore. Pick who you are to start again.');
       document.querySelector('input[name=role]').focus();
     });
 
@@ -304,7 +304,7 @@
       if (checked) showRole(checked);
       // Back from a page that opened: the button may still say "Opening…".
       $('go').disabled = false;
-      $('go').textContent = 'Open my page';
+      $('go').textContent = 'Take me to my page';
       $('enter').removeAttribute('aria-busy');
       $('wake').hidden = true;
     }
@@ -323,21 +323,21 @@
       if (role === 'pro' && proMode() === 'apply') return location.assign('/join');
       const address = $('address').value.trim();
       const code = $('code').value.trim();
-      if (role !== 'pro' && !address) { showError('Type the street address of the building.'); return $('address').focus(); }
-      if (!code) { showError(`Type your ${ROLE[role].code.toLowerCase()}.`); return $('code').focus(); }
+      if (role !== 'pro' && !address) { showError('Please add your building’s street address.'); return $('address').focus(); }
+      if (!code) { showError(`Please add your ${ROLE[role].code.toLowerCase()}.`); return $('code').focus(); }
 
       showError('');
       go.disabled = true;
       $('enter').setAttribute('aria-busy', 'true');
-      go.replaceChildren(el('span', { class: 'spinner', 'aria-hidden': 'true' }), document.createTextNode('Checking…'));
+      go.replaceChildren(el('span', { class: 'spinner', 'aria-hidden': 'true' }), document.createTextNode('One moment…'));
       // A hosted app that has been idle can take a while to wake up on the first visit.
       const slow = setTimeout(() => {
-        $('wake').textContent = 'Waking Serv up, this can take a few seconds…';
+        $('wake').textContent = 'Hang tight, Serv is waking up. This can take a few seconds…';
         $('wake').hidden = false;
       }, 3000);
       try {
         const data = await api('/api/enter', role === 'pro' ? { role, code } : { role, address, code });
-        if (!SAFE_LINK.test(data.link || '')) throw Object.assign(new Error('Something went wrong on our side. Please try again in a minute.'), { status: 500 });
+        if (!SAFE_LINK.test(data.link || '')) throw Object.assign(new Error('Sorry, something went wrong on our end. Please try again in a minute.'), { status: 500 });
         track('entry_result', { role, ok: true });
         if ($('remember').checked) remember(data.link, data.label || '');
         else forget();
@@ -346,7 +346,7 @@
         return;
       } catch (err) {
         track('entry_result', { role, ok: false });
-        showError(err.status ? err.message : 'Could not reach Serv. Check your connection and try again.');
+        showError(err.status ? err.message : 'We couldn’t reach Serv. Check your internet connection and try again.');
         if (err.status === 404 && ++misses >= 2) $('stuck').hidden = false;
       } finally {
         clearTimeout(slow);
@@ -354,7 +354,7 @@
       $('wake').hidden = true;
       go.disabled = false;
       $('enter').removeAttribute('aria-busy');
-      go.textContent = 'Open my page';
+      go.textContent = 'Take me to my page';
     });
 
     // On a laptop, show links and codes to try every screen. A hosted app has no such list.

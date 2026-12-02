@@ -42,9 +42,9 @@ window.URGENCY = { life_safety: 'Emergency', urgent: 'Urgent', routine: 'Routine
 window.linkToken = () => location.pathname.split('/')[2] || '';
 
 /** A page for a link that does not work. Says so without hinting whether the link ever existed. */
-window.showBadLink = function showBadLink(message = 'This link is not working.') {
+window.showBadLink = function showBadLink(message = 'Sorry, this link isn’t working.') {
   document.querySelector('.page').replaceChildren(
-    el('div', { class: 'card empty' }, [el('strong', { text: message }), document.createTextNode('Ask Serv or your building owner to send it again.')]),
+    el('div', { class: 'card empty' }, [el('strong', { text: message }), document.createTextNode('Ask your building owner, or us at Serv, to send you a fresh one.')]),
   );
 };
 
@@ -90,7 +90,7 @@ window.shrinkPhoto = function shrinkPhoto(file) {
       URL.revokeObjectURL(img.src);
       resolve(canvas.toDataURL('image/jpeg', 0.8));
     };
-    img.onerror = () => reject(new Error('That file is not a photo the browser can read.'));
+    img.onerror = () => reject(new Error('Hmm, we couldn’t open that file as a photo. Try a different one?'));
     img.src = URL.createObjectURL(file);
   });
 };

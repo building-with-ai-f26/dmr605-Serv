@@ -18,16 +18,16 @@ function jobCard(job) {
     el('p', { class: 'where', 'data-private': '' }, [document.createTextNode(`${String(job.address || '').split(',')[0]} · Unit ${job.unit}`)]),
     el('div', { class: 'price-row' }, [
       el('span', { class: 'price', text: money(job.priceUsd) }),
-      el('span', { class: 'price-note', text: 'set price, approved by the owner' }),
+      el('span', { class: 'price-note', text: 'set price, okayed by the owner' }),
       el('span', { class: 'stamp', 'aria-hidden': 'true', text: 'Approved' }),
     ]),
     job.message ? el('p', { class: 'quote', 'data-private': '', text: `“${job.message}”` }) : null,
-    el('p', { class: 'small', text: 'The tenant’s own words.' }),
+    el('p', { class: 'small', text: 'In the tenant’s own words.' }),
     el('details', {}, [
       el('summary', { text: `Before you go in (${file.length})` }),
       file.length
         ? el('ul', { class: 'list', 'data-private': '' }, file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: KIND[f.kind] ?? f.kind }), el('span', { text: f.text })])))
-        : el('p', { class: 'hint', text: 'Nothing in this building’s file yet. Tell Serv what you find, so the next visit starts with it.' }),
+        : el('p', { class: 'hint', text: 'Nothing in this building’s file yet. Let us know what you find, so the next visit is easier.' }),
     ]),
   ]);
 }
@@ -48,7 +48,7 @@ function render({ pro, jobs }) {
     el('div', { class: 'facts' }, [
       el('div', { class: 'fact' }, [el('b', { text: String(jobs.length) }), el('span', { text: jobs.length === 1 ? 'approved job' : 'approved jobs' })]),
       el('div', { class: 'fact' }, [el('b', { text: money(total) }), el('span', { text: 'at set prices' })]),
-      el('div', { class: 'fact' }, [el('b', { text: pro.nextOpening || '—', style: 'font-size:15px;font-family:var(--font);letter-spacing:0;line-height:1.3;padding-top:4px' }), el('span', { text: 'next opening' })]),
+      el('div', { class: 'fact' }, [el('b', { text: pro.nextOpening || '—', style: 'font-size:15px;font-family:var(--font);letter-spacing:0;line-height:1.3;padding-top:4px' }), el('span', { text: 'your next opening' })]),
     ]),
     el('h2', { class: 'section-title' }, [document.createTextNode('Your jobs'), jobs.length ? el('span', { class: 'count', text: String(jobs.length) }) : null]),
   ];
@@ -56,8 +56,8 @@ function render({ pro, jobs }) {
   if (jobs.length) parts.push(...jobs.map(jobCard));
   else parts.push(el('div', { class: 'card empty' }, [
     icon('clipboard', 40),
-    el('strong', { text: 'No jobs yet' }),
-    document.createTextNode('When an owner approves a repair Serv matched to you, it shows up here with the address, the set price and the building file.'),
+    el('strong', { text: 'No jobs just yet' }),
+    document.createTextNode('When an owner okays a repair we matched to you, it’ll show up here with the address, the price and the building notes.'),
   ]));
 
   $('page').replaceChildren(...parts);
