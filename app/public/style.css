@@ -323,3 +323,20 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .applicant .field { margin: 12px 0 10px; }
 .applicant.decided { box-shadow: none; }
 .applicant .notice { margin-top: 12px; }
+
+/* Staff reports: one dropdown per building, and a message box on each report. */
+.building-reports > summary { align-items: center; }
+.building-reports .group-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.building-reports .group-title .small { font-weight: 400; }
+.building-reports > summary .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.report .thread { margin: 8px 0 4px; }
+.pre { white-space: pre-line; }
+.reply-form { margin-top: 8px; }
+.reply-row { display: flex; gap: 8px; align-items: stretch; }
+.reply-row select, .reply-row textarea { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; font-size: 15px; }
+.reply-row select { flex: 0 0 auto; max-width: 40%; }
+.reply-row textarea { flex: 1; min-width: 0; min-height: 40px; resize: vertical; }
+@media (max-width: 560px) {
+  .reply-row { flex-wrap: wrap; }
+  .reply-row select { max-width: none; flex: 1 1 100%; }
+}

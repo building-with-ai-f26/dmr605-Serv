@@ -61,6 +61,9 @@ function confirmation(r) {
   return OUTCOME[r.decision.choice];
 }
 
+/** Messages Serv staff sent the owner about this report. */
+const staffMessages = (r) => (r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `Message from Serv · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })]));
+
 /** The one-tap card: what is wrong, the price and the buttons first; the rest folded under "More about this job". */
 function offerCard(r) {
   const { item, pro } = r.proposal;
@@ -76,6 +79,7 @@ function offerCard(r) {
     ]),
     el('p', { class: 'job', text: item.label }),
     el('p', { class: 'small', text: `${pro.name} · ${pro.nextOpening}` }),
+    ...staffMessages(r),
   ]);
 
   if (r.decision) {
@@ -115,6 +119,7 @@ function otherCard(r) {
     el('h3', { text: r.triage.summary, 'data-private': '' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
     el('p', { class: 'state-line', text: emergency ? 'Emergency. The tenant was told to leave and call 911. Nothing is priced or scheduled.' : 'This one is not on the set price list. A person at Serv is handling it and will contact you.' }),
+    ...staffMessages(r),
   ]);
 }
 
@@ -156,6 +161,7 @@ function render() {
           el('li', {}, [
             el('div', { class: 'top' }, [el('strong', { text: `Unit ${r.unit} · ${r.proposal.item.label}` }), el('span', { class: 'when', text: when(r.decision.at) })]),
             el('div', { class: 'small', text: `${money(r.proposal.item.priceUsd)} · ${OUTCOME[r.decision.choice]}` }),
+            ...staffMessages(r),
           ]),
         )),
       ]),

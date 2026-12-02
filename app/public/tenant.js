@@ -149,6 +149,7 @@ function renderList(highlightId) {
         r.reply ? el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: 'Serv' }), document.createTextNode(r.reply)]) : null,
         timeline(r.status.code),
         el('div', { class: `status ${r.status.code}` },[el('b', { text: r.status.label }), document.createTextNode(r.status.detail)]),
+        ...(r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `Message from Serv · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })])),
       ]),
     ),
   );

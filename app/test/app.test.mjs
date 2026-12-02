@@ -432,6 +432,32 @@ test('server: staff adds a building and a file note, and the owner sees the note
   assert.equal(tenant.file, undefined);
 });
 
+test('server: staff message a report\'s tenant or owner, and each sees only their own', async (t) => {
+  const s = await start(t);
+  const made = await (await s.send(s.tenant('2F') + '/requests', { message: 'the kitchen sink keeps dripping' })).json();
+  const id = made.request.id;
+  assert.equal((await s.send(`/api/staff/requests/${id}/messages`, { to: 'tenant', text: 'A plumber is booked for Tuesday morning.' })).status, 201);
+  const sent = await s.send(`/api/staff/requests/${id}/messages`, { to: 'owner', text: 'Tenant says the shutoff valve is stuck.' });
+  assert.equal(sent.status, 201);
+  assert.deepEqual((await sent.json()).requests.find((r) => r.id === id).messages.map((m) => m.to), ['tenant', 'owner']);
+  assert.equal((await s.send(`/api/staff/requests/${id}/messages`, { to: 'pro', text: 'hello there' })).status, 400);
+  assert.equal((await s.send(`/api/staff/requests/${id}/messages`, { to: 'owner', text: ' ' })).status, 400);
+  assert.equal((await s.send('/api/staff/requests/nope/messages', { to: 'owner', text: 'hello there' })).status, 404);
+
+  const tenant = await (await s.send(s.tenant('2F'))).json();
+  assert.deepEqual(tenant.requests[0].messages.map((m) => m.text), ['A plumber is booked for Tuesday morning.']);
+  const other = await (await s.send(s.tenant('1F'))).json();
+  assert.equal(other.requests.length, 0);
+  const owner = await (await s.send(s.owner)).json();
+  assert.deepEqual(owner.requests[0].messages.map((m) => m.text), ['Tenant says the shutoff valve is stuck.']);
+});
+
+test('server: staff messages need the password when one is set', async (t) => {
+  const s = await start(t, { STAFF_PASSWORD: 'correct horse' });
+  const made = await (await s.send(s.tenant('2F') + '/requests', { message: 'the kitchen sink keeps dripping' })).json();
+  assert.equal((await s.send(`/api/staff/requests/${made.request.id}/messages`, { to: 'tenant', text: 'hello there' })).status, 401);
+});
+
 test('server: online, reset is off, the health check answers, and private links are not listed', async (t) => {
   const s = await start(t, { HOST: '0.0.0.0', AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-v1-test', STAFF_PASSWORD: 'correct horse', AI_DAILY_CALL_LIMIT: '1' }, { store: createStore(tmpFile(), { demo: true }), fetchImpl: undefined });
   _clearModelCache();

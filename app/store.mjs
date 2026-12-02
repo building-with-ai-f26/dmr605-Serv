@@ -231,6 +231,18 @@ export function addFileNote(building, input) {
   return note;
 }
 
+export const MESSAGE_TO = ['tenant', 'owner'];
+
+/** A message from Serv staff on one report, to that report's tenant or to the building's owner. Each sees only their own. */
+export function addStaffMessage(request, input, now = new Date()) {
+  if (!MESSAGE_TO.includes(input.to)) throw new Error('Pick who gets the message: the tenant or the owner.');
+  const text = typeof input.text === 'string' ? input.text.trim().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').slice(0, 1000) : '';
+  if (text.length < 2) throw new Error('Write the message first.');
+  const message = { id: `m-${crypto.randomBytes(3).toString('hex')}`, at: now.toISOString(), to: input.to, text };
+  (request.messages ??= []).push(message);
+  return message;
+}
+
 /** Adds a pro to Serv's bench from the staff form. Throws an Error with a message a person can act on. */
 export function addPro(db, input) {
   const name = clean(input.name, 60);

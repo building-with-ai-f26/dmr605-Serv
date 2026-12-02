@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { PRICE_LIST, TRADES } from './pricelist.mjs';
-import { createStore, openStore, addBuilding, addFileNote, addPro, addApplication, approveApplication, declineApplication, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
+import { createStore, openStore, addBuilding, addFileNote, addStaffMessage, addPro, addApplication, approveApplication, declineApplication, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
 import { triage, TriageError } from './triage.mjs';
 import { FALLBACK_REPLY, guardReply, withoutPrices } from './replycheck.mjs';
 import { propose, decide, DECISIONS } from './dispatch.mjs';
@@ -139,13 +139,22 @@ function tenantRequest(r) {
   else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
   else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner will pick the person who comes.' };
   else status = { code: 'later', label: 'On hold', detail: 'Your owner is not scheduling this right now.' };
-  return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, reply: r.triage.tenantReply, urgency: r.triage.urgency, status };
+  return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, reply: r.triage.tenantReply, urgency: r.triage.urgency, status, messages: messagesTo(r, 'tenant') };
 }
 
-/** The owner sees the whole card, but only for their own building. */
+/** Staff messages on a report meant for one side. The tenant never sees what staff told the owner, and the other way round. */
+const messagesTo = (r, to) => (r.messages ?? []).filter((m) => m.to === to).map(({ id, at, text }) => ({ id, at, text }));
+
+/** The owner sees the whole card, but only for their own building, and only staff messages sent to the owner. */
 function ownerRequest(r) {
+  const { ai, messages, ...rest } = r;
+  return { ...rest, messages: messagesTo(r, 'owner') };
+}
+
+/** Staff see every message on a report, to either side. */
+function staffRequest(r) {
   const { ai, ...rest } = r;
-  return rest;
+  return { ...rest, messages: r.messages ?? [] };
 }
 
 export function createApp(config, deps = {}) {
@@ -286,7 +295,7 @@ export function createApp(config, deps = {}) {
       priceList: PRICE_LIST,
       bench,
       buildings: buildings.map((b) => ({ ...b, openRequests: requests.filter((r) => r.buildingId === b.id && r.proposal.kind === 'offer' && !r.decision).length })),
-      requests: requests.map((r) => ({ ...ownerRequest(r), address: buildingOf(r)?.address ?? '' })).reverse(),
+      requests: requests.map((r) => ({ ...staffRequest(r), address: buildingOf(r)?.address ?? '' })).reverse(),
       applications: staffApplications(),
     };
   }
@@ -452,6 +461,19 @@ export function createApp(config, deps = {}) {
         if (!building) return sendJson(res, 404, { error: 'No such building.' });
         try {
           addFileNote(building, await readJson(req));
+        } catch (err) {
+          if (err.status) throw err;
+          return sendJson(res, 400, { error: err.message });
+        }
+        await store.save();
+        return sendJson(res, 201, staffState());
+      }
+      const msg = sub.match(/^requests\/([a-z0-9-]+)\/messages$/);
+      if (req.method === 'POST' && msg) {
+        const request = store.db.requests.find((r) => r.id === msg[1]);
+        if (!request) return sendJson(res, 404, { error: 'No such report.' });
+        try {
+          addStaffMessage(request, await readJson(req));
         } catch (err) {
           if (err.status) throw err;
           return sendJson(res, 400, { error: err.message });
