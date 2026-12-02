@@ -46,7 +46,7 @@ function check(v) {
   if (!v.trade) return ['Which trade do you work in? Pick one from the list.', 'trade'];
   if (!v.phone && !v.email) return ['Add a phone number or an email so we can reach you.', 'phone'];
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return ['That email doesn’t look quite right. Check it, or leave it blank and add a phone number.', 'email'];
-  if (v.neighborhoods.length < 2) return ['Which neighborhoods do you work in? For example, Jackson Heights, Elmhurst.', 'neighborhoods'];
+  if (v.neighborhoods.length < 2) return ['Which neighborhoods do you work in? List a few, separated by commas.', 'neighborhoods'];
   if (v.years === '') return ['How many years have you been doing this? Put 0 if you’re just starting out.', 'years'];
   if (!v.consent) return ['Please check the box so we can contact you and look up your license.', 'consent'];
   return null;

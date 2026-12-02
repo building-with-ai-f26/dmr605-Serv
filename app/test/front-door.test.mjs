@@ -99,7 +99,7 @@ test('enter: tenant, owner and pro codes open the right private link', async (t)
   const tenant = await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'tn2 8rd' });
   assert.equal(tenant.status, 200);
   assert.deepEqual(await tenant.json(), { role: 'tenant', link: `/t/${b.units[1].token}`, label: 'Unit 2F · 1 Demo Lane' });
-  const owner = await (await s.send('/api/enter', { role: 'owner', address: '1 Demo Lane, Queens', code: 'HQ4-7KM' })).json();
+  const owner = await (await s.send('/api/enter', { role: 'owner', address: '1 Demo Lane', code: 'HQ4-7KM' })).json();
   assert.deepEqual(owner, { role: 'owner', link: `/o/${b.ownerToken}`, label: b.address });
   const pro = await (await s.send('/api/enter', { role: 'pro', code: 'pr5r2s' })).json();
   assert.equal(pro.link, `/p/${s.store.db.bench[0].token}`);

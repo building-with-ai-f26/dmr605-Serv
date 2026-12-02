@@ -139,19 +139,19 @@ function render() {
   const parts = [
     el('div', { class: 'hero' }, [el('p', { class: 'eyebrow', text: b.kind }), el('h1', { text: `Hi, ${firstName(b.ownerName)}` }), el('p', { text: b.address })]),
     el('div', { class: 'facts' }, [
-      el('div', { class: 'fact' }, [el('b', { text: String(open.length) }), el('span', { text: 'need your OK' })]),
-      el('div', { class: 'fact' }, [el('b', { text: String(approvedCount) }), el('span', { text: 'jobs approved' })]),
-      el('div', { class: 'fact' }, [el('b', { text: money(b.membershipUsdPerMonth) }), el('span', { text: 'per month' })]),
+      el('div', { class: 'fact' }, [el('b', { text: String(open.length) }), el('span', { text: 'waiting on you' })]),
+      el('div', { class: 'fact' }, [el('b', { text: String(approvedCount) }), el('span', { text: 'repairs approved' })]),
+      el('div', { class: 'fact' }, [el('b', { text: money(b.membershipUsdPerMonth) }), el('span', { text: 'your plan, monthly' })]),
     ]),
     el('p', { id: 'error', class: 'error', role: 'alert', hidden: true }),
-    el('h2', { class: 'section-title' }, [document.createTextNode('Needs your OK'), open.length ? el('span', { class: 'count', text: String(open.length) }) : null]),
+    el('h2', { class: 'section-title' }, [document.createTextNode('Waiting on you'), open.length ? el('span', { class: 'count', text: String(open.length) }) : null]),
   ];
 
   parts.push(...justAnswered.map(offerCard));
   if (open.length) parts.push(...open.map(offerCard));
-  else if (!justAnswered.length) parts.push(el('div', { class: 'card empty' }, [el('strong', { text: 'You’re all caught up' }), document.createTextNode('When a tenant reports something, we’ll sort it out and bring it here for a quick yes or no.')]));
+  else if (!justAnswered.length) parts.push(el('div', { class: 'card empty' }, [el('strong', { text: 'You’re all caught up' }), document.createTextNode('Nothing needs you right now. When a tenant reports something, we’ll work out the fix and the price and bring it here for a quick yes or no.')]));
 
-  if (other.length) parts.push(el('h2', { class: 'section-title', text: 'We’re handling' }), ...other.map(otherCard));
+  if (other.length) parts.push(el('h2', { class: 'section-title', text: 'Our team is handling' }), ...other.map(otherCard));
 
   if (handled.length) {
     parts.push(

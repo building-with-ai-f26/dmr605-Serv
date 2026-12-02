@@ -9,15 +9,15 @@ let sending = false;
 function build() {
   $('bar').replaceChildren(header('Tenant'));
 
-  const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen sink keeps dripping even when it’s turned off. Started Friday.', rows: 4, name: 'message' });
+  const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen faucet keeps dripping, even when it’s turned all the way off. It started Friday.', rows: 4, name: 'message' });
   const photoInput = el('input', { id: 'photo', type: 'file', accept: 'image/*' });
   const preview = el('img', { id: 'preview', alt: 'Photo to send', hidden: true });
   const photoLabel = document.createTextNode('Add a photo');
-  const photoHint = el('span', { class: 'small', text: 'Optional, but it helps us get the fix right.' });
+  const photoHint = el('span', { class: 'small', text: 'Optional, but a quick photo helps the pro come prepared.' });
   const removePhoto = el('button', { class: 'btn small ghost', type: 'button', text: 'Remove', 'aria-label': 'Remove photo', hidden: true });
   const error = el('p', { id: 'error', class: 'error', role: 'alert', hidden: true });
   const send = el('button', { id: 'send', class: 'btn primary big block', type: 'submit', text: 'Send my report', 'data-ph': 'send-report' });
-  const wait = el('p', { id: 'wait', class: 'small wait-hint', role: 'status', hidden: true, text: 'Hang tight, this usually takes about 10 seconds.' });
+  const wait = el('p', { id: 'wait', class: 'small wait-hint', role: 'status', hidden: true, text: 'Got it. We’re reading your report, which usually takes about 10 seconds.' });
 
   const chips = el('div', { class: 'chips' }, EXAMPLES.map((text) => {
     const chip = el('button', { class: 'chip', type: 'button', text, 'data-ph': 'example' });
@@ -33,8 +33,8 @@ function build() {
   ]);
 
   const form = el('form', { id: 'report', class: 'card' }, [
-    el('label', { class: 'field' }, [document.createTextNode('What’s going on?'), message]),
-    el('p', { class: 'small', text: 'Not sure how to put it? Tap one to start:' }),
+    el('label', { class: 'field' }, [document.createTextNode('What’s wrong, and where?'), message]),
+    el('p', { class: 'small', text: 'Or start with one of these:' }),
     chips,
     photo,
     send,
@@ -45,8 +45,8 @@ function build() {
   $('page').replaceChildren(
     el('div', { class: 'hero' }, [
       el('p', { class: 'eyebrow', text: `Unit ${state.unit} · ${state.building.address.split(',')[0]}` }),
-      el('h1', { text: 'Something not working?' }),
-      el('p', { text: 'Tell us what’s wrong and we’ll take it from here.' }),
+      el('h1', { text: 'What needs fixing?' }),
+      el('p', { text: 'Tell us like you’d tell a neighbor. We’ll take it from there and keep you posted right here.' }),
     ]),
     el('div', { class: 'alert', role: 'note', text: 'Smell gas, see smoke or fire, or is someone hurt? Get out and call 911 first. Then let us know here.' }),
     form,

@@ -57,7 +57,7 @@ function render({ pro, jobs }) {
   else parts.push(el('div', { class: 'card empty' }, [
     icon('clipboard', 40),
     el('strong', { text: 'No jobs just yet' }),
-    document.createTextNode('When an owner okays a repair we matched to you, it’ll show up here with the address, the price and the building notes.'),
+    document.createTextNode('When an owner approves a repair we matched to you, it lands here with the address, the price, and everything we know about the building.'),
   ]));
 
   $('page').replaceChildren(...parts);

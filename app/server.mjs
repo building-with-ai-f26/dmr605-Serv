@@ -134,11 +134,11 @@ function tenantRequest(r) {
   let status;
   const d = r.decision;
   if (r.proposal.kind === 'emergency') status = { code: 'emergency', label: 'Emergency', detail: 'Please call 911 right away, then let your building owner know.' };
-  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'We’re on it', detail: 'Someone on our team is reading your report now. This page updates on its own.' };
-  else if (!d) status = { code: 'waiting', label: 'Waiting on your owner', detail: 'We’ve asked your owner to okay the repair. This page updates on its own.' };
+  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'We’re on it', detail: 'This one needs a human look, so someone on our team is reading it now. This page updates on its own.' };
+  else if (!d) status = { code: 'waiting', label: 'Waiting on your owner', detail: 'We’ve sent your owner the fix and the price to approve. This page updates on its own.' };
   else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved, help is on the way', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
   else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner is choosing who comes to fix it.' };
-  else status = { code: 'later', label: 'On hold for now', detail: 'Your owner isn’t scheduling this right now. If it gets worse, send a new report.' };
+  else status = { code: 'later', label: 'On hold for now', detail: 'Your owner isn’t scheduling this right now. If it gets worse, send a new report and we’ll take another look.' };
   return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, reply: r.triage.tenantReply, urgency: r.triage.urgency, status, messages: messagesTo(r, 'tenant') };
 }
 
@@ -208,7 +208,7 @@ export function createApp(config, deps = {}) {
   }
 
   // ---- The front door: a role, an address and a short code open one private link ----
-  const ENTER_NOT_FOUND = 'Hmm, we couldn’t match that address and code. Codes look like K7P-4QX. Double-check the house number and street, or ask whoever gave you the code.';
+  const ENTER_NOT_FOUND = 'Hmm, we couldn’t match that address and code. Codes look like K7P-4QX. Check the house number and street, or ask whoever gave you the code to send it again.';
   let enterTries = [];
 
   /** Finds what the code opens. An address alone never opens anything; a wrong address and a wrong code look the same. */
@@ -471,7 +471,7 @@ export function createApp(config, deps = {}) {
       const msg = sub.match(/^requests\/([a-z0-9-]+)\/messages$/);
       if (req.method === 'POST' && msg) {
         const request = store.db.requests.find((r) => r.id === msg[1]);
-        if (!request) return sendJson(res, 404, { error: 'No such report.' });
+        if (!request) return sendJson(res, 404, { error: 'We couldn’t find that report.' });
         try {
           addStaffMessage(request, await readJson(req));
         } catch (err) {
