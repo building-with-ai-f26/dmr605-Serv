@@ -114,17 +114,20 @@ function buildingCard(b) {
 
 function addBuildingForm() {
   const f = {
-    address: el('input', { required: true, maxLength: 160, placeholder: '1 Demo Lane, Queens', autocomplete: 'off' }),
+    address: el('input', { required: true, maxLength: 160, placeholder: '1 Demo Lane, Queens', autocomplete: 'off', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'staff-addr-list' }),
     kind: el('select', {}, KINDS.map((k) => el('option', { value: k, text: k }))),
     ownerName: el('input', { required: true, maxLength: 80, autocomplete: 'off' }),
     ownerEmail: el('input', { type: 'email', maxLength: 120, autocomplete: 'off' }),
     units: el('input', { required: true, value: '1F, 2F', autocomplete: 'off' }),
   };
+  // Same NYC address suggestions as the front door; picking one moves on to the building type.
+  const addrList = el('ul', { id: 'staff-addr-list', class: 'addr-list', role: 'listbox', 'aria-label': 'NYC addresses', hidden: true });
+  addressSuggest(f.address, addrList, () => f.kind.focus());
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
   const field = (label, input, help) => el('label', { class: 'field' }, [document.createTextNode(label), input, help ? el('span', { class: 'help', text: help }) : null]);
   const form = el('form', { class: 'card' }, [
     el('h3', { text: 'Add a building', style: 'margin-bottom:12px' }),
-    field('Street address', f.address),
+    field('Street address', el('span', { class: 'addr-wrap' }, [f.address, addrList])),
     field('Type', f.kind),
     field('Owner name', f.ownerName),
     field('Owner email (optional)', f.ownerEmail, 'Used later to send the owner their approvals. Only with the owner’s consent.'),
@@ -190,6 +193,9 @@ function addProForm() {
     nextOpening: el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'tomorrow, 9 to 11 am' }),
     blocksAway: el('input', { type: 'number', min: 0, max: 500, value: '10', inputMode: 'numeric' }),
   };
+  // Same NYC address suggestions as the front door; picking one moves on to the building type.
+  const addrList = el('ul', { id: 'staff-addr-list', class: 'addr-list', role: 'listbox', 'aria-label': 'NYC addresses', hidden: true });
+  addressSuggest(f.address, addrList, () => f.kind.focus());
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
   const field = (label, input, help) => el('label', { class: 'field' }, [document.createTextNode(label), input, help ? el('span', { class: 'help', text: help }) : null]);
   const form = el('form', { class: 'card' }, [
