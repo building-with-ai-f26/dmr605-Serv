@@ -151,22 +151,87 @@ function addBuildingForm() {
   return form;
 }
 
+// ---- Reports: grouped under one dropdown per building, each report with messages from staff to its tenant or owner ----
+const groupOpen = new Map(); // building id -> open or closed, as staff left it; kept across re-renders
+/** Still needs someone: our team must handle it, or the owner has not answered yet. */
+const needsAction = (r) => r.proposal.kind !== 'offer' || !r.decision;
+
+function reportOutcome(r) {
+  const p = r.proposal;
+  if (p.kind === 'offer') return `${p.item.label} · ${money(p.item.priceUsd)} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}`;
+  return p.kind === 'emergency' ? 'Emergency: tenant was told to call 911' : 'Needs someone on our team';
+}
+
+function messageForm(r, building) {
+  const to = el('select', { 'aria-label': 'Send to' }, [
+    el('option', { value: 'tenant', text: `Tenant · Unit ${r.unit}` }),
+    el('option', { value: 'owner', text: `Owner${building?.ownerName ? ' · ' + building.ownerName : ''}` }),
+  ]);
+  const text = el('textarea', { rows: 2, maxLength: 1000, required: true, placeholder: 'Write a note to the tenant or owner about this report', 'aria-label': 'Message' });
+  const send = el('button', { class: 'btn primary small', type: 'submit', text: 'Send' });
+  const error = el('p', { class: 'error', role: 'alert', hidden: true });
+  const form = el('form', { class: 'reply-form' }, [el('div', { class: 'reply-row' }, [to, text, send]), error]);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = true;
+    send.disabled = true;
+    try {
+      await post(`/api/staff/requests/${r.id}/messages`, { to: to.value, text: text.value });
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+      send.disabled = false;
+    }
+  });
+  return form;
+}
+
+function reportItem(r, building) {
+  const messages = r.messages ?? [];
+  return el('li', { class: 'report' }, [
+    el('div', { class: 'top' }, [
+      el('span', {}, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] }), document.createTextNode(` Unit ${r.unit}`)]),
+      el('span', { class: 'when', text: when(r.at) }),
+    ]),
+    el('p', { class: 'msg', text: `“${r.message}”` }),
+    el('p', { class: 'small', text: reportOutcome(r) }),
+    messages.length ? el('div', { class: 'thread' }, messages.map((m) =>
+      el('div', { class: 'bubble serv' }, [el('b', { text: `${m.to === 'tenant' ? `To tenant · Unit ${r.unit}` : 'To owner'} · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })]),
+    )) : null,
+    messageForm(r, building),
+  ]);
+}
+
 function queue() {
   if (!state.requests.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No reports yet' }), document.createTextNode('Reports from tenants will show up here as they come in.')]);
-  return el('section', { class: 'card' }, [
-    el('ul', { class: 'list' }, state.requests.map((r) => {
-      const p = r.proposal;
-      const outcome = p.kind === 'offer' ? `${p.item.label} · ${money(p.item.priceUsd)} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}` : p.kind === 'emergency' ? 'Emergency: tenant was told to call 911' : 'Needs someone on our team';
-      return el('li', {}, [
-        el('div', { class: 'top' }, [
-          el('span', {}, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] }), document.createTextNode(` ${r.address} · Unit ${r.unit}`)]),
-          el('span', { class: 'when', text: when(r.at) }),
+  // Reports come newest first, so buildings are listed by their latest report.
+  const groups = new Map();
+  for (const r of state.requests) {
+    const key = r.buildingId ?? 'unknown';
+    if (!groups.has(key)) groups.set(key, { building: state.buildings.find((b) => b.id === r.buildingId), address: r.address, reports: [] });
+    groups.get(key).reports.push(r);
+  }
+  return el('div', { class: 'grid' }, [...groups].map(([key, g]) => {
+    const open = g.reports.filter(needsAction).length;
+    const waiting = g.reports.filter((r) => r.proposal.kind === 'offer' && !r.decision).length;
+    const serv = open - waiting;
+    const details = el('details', { class: 'card building-reports' }, [
+      el('summary', {}, [
+        el('span', { class: 'group-title' }, [
+          el('span', { text: g.address || g.building?.address || 'Building no longer listed' }),
+          el('span', { class: 'small', text: `${g.reports.length} ${g.reports.length === 1 ? 'report' : 'reports'}${g.building ? ' · ' + g.building.ownerName : ''}` }),
         ]),
-        el('p', { class: 'msg', text: `“${r.message}”` }),
-        el('p', { class: 'small', text: outcome }),
-      ]);
-    })),
-  ]);
+        el('span', { class: 'tags' }, [
+          serv ? el('span', { class: 'tag urgent', text: `${serv} for our team` }) : null,
+          waiting ? el('span', { class: 'tag waiting', text: `${waiting} waiting on owner` }) : null,
+        ]),
+      ]),
+      el('ul', { class: 'list' }, g.reports.map((r) => reportItem(r, g.building))),
+    ]);
+    details.open = groupOpen.has(key) ? groupOpen.get(key) : open > 0;
+    details.addEventListener('toggle', () => groupOpen.set(key, details.open));
+    return details;
+  }));
 }
 
 function benchView() {
