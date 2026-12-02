@@ -120,7 +120,7 @@ export const FILE_KINDS = ['shutoff', 'equipment', 'fixture', 'access', 'note'];
 function demoBuilding() {
   return {
     id: 'bldg-1',
-    address: '1 Demo Lane, Queens',
+    address: '1 Demo Lane',
     kind: 'Two-family house',
     ownerName: 'Demo owner',
     ownerEmail: '',
@@ -279,7 +279,7 @@ export function addApplication(db, input, now = new Date()) {
   if (email && !EMAIL.test(email)) throw fieldError('That email doesn’t look quite right. Check it, or leave it blank and add a phone number.', 'email');
   const license = clean(input.license, 120);
   const neighborhoods = clean(input.neighborhoods, 200);
-  if (neighborhoods.length < 2) throw fieldError('Which neighborhoods do you work in? For example, Jackson Heights, Elmhurst.', 'neighborhoods');
+  if (neighborhoods.length < 2) throw fieldError('Which neighborhoods do you work in? List a few, separated by commas.', 'neighborhoods');
   const rawYears = typeof input.years === 'string' ? input.years.trim() : input.years;
   const years = rawYears === '' || rawYears === undefined || rawYears === null ? NaN : Number(rawYears);
   if (!Number.isInteger(years) || years < 0 || years > 70) throw fieldError('Years of experience should be a whole number, 0 to 70.', 'years');
