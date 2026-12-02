@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none">
+  <!-- Empty states: a finished clipboard and a cup of coffee. Original artwork for Serv. -->
+  <ellipse cx="60" cy="86" rx="46" ry="6" fill="#e2d9c7"/>
+  <circle cx="60" cy="46" r="38" fill="#e2eee7"/>
+  <rect x="30" y="16" width="44" height="66" rx="5" fill="#efe1bd"/>
+  <rect x="42" y="11" width="20" height="10" rx="3" fill="#5c4511"/>
+  <rect x="36" y="26" width="32" height="50" rx="2" fill="#fffdf8"/>
+  <path d="M41 36l3 3 5-6M41 49l3 3 5-6M41 62l3 3 5-6" stroke="#1d5a46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M53 37h10M53 50h8M53 63h10" stroke="#cfc4ad" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M80 60h20v14a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#b9583a"/>
+  <path d="M100 64h3a4 4 0 0 1 0 8h-3" stroke="#b9583a" stroke-width="3"/>
+  <path d="M86 52c0-3 3-3 3-6M93 52c0-3 3-3 3-6" stroke="#cfc4ad" stroke-width="2" stroke-linecap="round"/>
+</svg>

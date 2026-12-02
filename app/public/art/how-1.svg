@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <!-- Step 1: a tenant sends a message from their phone. Original artwork for Serv. -->
+  <circle cx="48" cy="50" r="40" fill="#e2eee7"/>
+  <rect x="26" y="14" width="38" height="70" rx="8" fill="#133f31"/>
+  <rect x="30" y="22" width="30" height="54" rx="3" fill="#fbf8f1"/>
+  <path d="M42 18h6" stroke="#2f7a5c" stroke-width="2" stroke-linecap="round"/>
+  <rect x="34" y="30" width="20" height="9" rx="4.5" fill="#dce9e1"/>
+  <path d="M50 46h28a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H62l-8 7v-7h-4a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6z" fill="#f2b84b"/>
+  <circle cx="57" cy="57" r="2.4" fill="#5c4511"/><circle cx="65" cy="57" r="2.4" fill="#5c4511"/><circle cx="73" cy="57" r="2.4" fill="#5c4511"/>
+</svg>
