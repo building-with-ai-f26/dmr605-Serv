@@ -7,9 +7,9 @@ let busy = false;
 const answeredNow = new Set();
 
 const OUTCOME = {
-  approve: 'You approved this. Serv is sending the pro.',
-  pick_myself: 'You said you will pick the pro. Serv will follow up.',
-  decline: 'You said not now. Nothing was scheduled.',
+  approve: 'You said yes. We’re sending the pro.',
+  pick_myself: 'You’re picking the pro yourself. We’ll check in with you.',
+  decline: 'You said not now, so nothing’s been scheduled.',
 };
 const KIND = { shutoff: 'Shutoff', equipment: 'Equipment', fixture: 'Fixture', access: 'Access', note: 'Note', job: 'Past job' };
 
@@ -57,12 +57,12 @@ const orderStrip = (r) => el('div', { class: 'order-strip' }, [el('span', { text
 
 /** What the owner reads right after a tap, kept on the card until the page is opened again. */
 function confirmation(r) {
-  if (r.decision.choice === 'approve') return `Approved. ${r.proposal.pro.name} is coming ${r.proposal.pro.nextOpening}.`;
+  if (r.decision.choice === 'approve') return `All set. ${r.proposal.pro.name} is coming ${r.proposal.pro.nextOpening}.`;
   return OUTCOME[r.decision.choice];
 }
 
 /** Messages Serv staff sent the owner about this report. */
-const staffMessages = (r) => (r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `Message from Serv · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })]));
+const staffMessages = (r) => (r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `A note from our team · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })]));
 
 /** The one-tap card: what is wrong, the price and the buttons first; the rest folded under "More about this job". */
 function offerCard(r) {
@@ -85,7 +85,7 @@ function offerCard(r) {
   if (r.decision) {
     card.append(
       el('p', { class: `state-line${r.decision.choice === 'approve' ? ' ok' : ''}`, tabIndex: -1, 'data-confirm': '', text: (r.decision.choice === 'approve' ? '✓ ' : '') + confirmation(r) }),
-      el('p', { class: 'small', text: 'Next time you open this page it is listed under Recently handled.' }),
+      el('p', { class: 'small', text: 'Next time you visit, you’ll find it under Recently handled.' }),
     );
   } else {
     const act = (label, choice, cls) => {
@@ -93,19 +93,19 @@ function offerCard(r) {
       b.addEventListener('click', () => decide(r, choice, b));
       return b;
     };
-    card.append(el('div', { class: 'actions', role: 'group', 'aria-label': 'Your answer' }, [act(`Approve ${money(item.priceUsd)}`, 'approve', 'primary big'), act('I will pick the pro', 'pick_myself', ''), act('Not now', 'decline', '')]));
+    card.append(el('div', { class: 'actions', role: 'group', 'aria-label': 'Your answer' }, [act(`Yes, approve ${money(item.priceUsd)}`, 'approve', 'primary big'), act('I’ll pick the pro', 'pick_myself', ''), act('Not now', 'decline', '')]));
   }
 
   card.append(el('details', { class: 'more', 'data-key': `more-${r.id}` }, [
-    el('summary', { text: 'More about this job' }),
+    el('summary', { text: 'More about this repair' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
     el('dl', { class: 'kv' }, [
-      el('div', {}, [el('dt', { text: 'Serv sends' }), el('dd', { text: `${pro.name} · ${pro.licensed}` })]),
+      el('div', {}, [el('dt', { text: 'Who’s coming' }), el('dd', { text: `${pro.name} · ${pro.licensed}` })]),
       el('div', {}, [el('dt', { text: 'When' }), el('dd', { text: pro.nextOpening })]),
-      el('div', {}, [el('dt', { text: 'Distance' }), el('dd', { text: `${pro.blocksAway} blocks from your building` })]),
+      el('div', {}, [el('dt', { text: 'How far' }), el('dd', { text: `${pro.blocksAway} blocks from your building` })]),
     ]),
     notes.length
-      ? el('div', { class: 'notes-box', 'data-private': '' }, [el('b', { text: 'Passed to the pro from your building file' }), el('ul', {}, notes.map((n) => el('li', { text: n.text })))])
+      ? el('div', { class: 'notes-box', 'data-private': '' }, [el('b', { text: 'What we’ll share with the pro from your building file' }), el('ul', {}, notes.map((n) => el('li', { text: n.text })))])
       : null,
   ]));
   return card;
@@ -118,7 +118,7 @@ function otherCard(r) {
     el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
     el('h3', { text: r.triage.summary, 'data-private': '' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
-    el('p', { class: 'state-line', text: emergency ? 'Emergency. The tenant was told to leave and call 911. Nothing is priced or scheduled.' : 'This one is not on the set price list. A person at Serv is handling it and will contact you.' }),
+    el('p', { class: 'state-line', text: emergency ? 'This is an emergency. We told your tenant to get out and call 911. Nothing has been priced or scheduled.' : 'This one isn’t on our set price list, so someone on our team is handling it personally and will be in touch.' }),
     ...staffMessages(r),
   ]);
 }
@@ -137,7 +137,7 @@ function render() {
   document.title = `${open.length ? `(${open.length}) ` : ''}Your building · Serv`;
 
   const parts = [
-    el('div', { class: 'hero' }, [el('p', { class: 'eyebrow', text: b.kind }), el('h1', { text: `Hi ${firstName(b.ownerName)}` }), el('p', { text: b.address })]),
+    el('div', { class: 'hero' }, [el('p', { class: 'eyebrow', text: b.kind }), el('h1', { text: `Hi, ${firstName(b.ownerName)}` }), el('p', { text: b.address })]),
     el('div', { class: 'facts' }, [
       el('div', { class: 'fact' }, [el('b', { text: String(open.length) }), el('span', { text: 'need your OK' })]),
       el('div', { class: 'fact' }, [el('b', { text: String(approvedCount) }), el('span', { text: 'jobs approved' })]),
@@ -149,9 +149,9 @@ function render() {
 
   parts.push(...justAnswered.map(offerCard));
   if (open.length) parts.push(...open.map(offerCard));
-  else if (!justAnswered.length) parts.push(el('div', { class: 'card empty' }, [el('strong', { text: 'You are all caught up' }), document.createTextNode('When a tenant reports something, Serv sorts it out and brings it here for one tap.')]));
+  else if (!justAnswered.length) parts.push(el('div', { class: 'card empty' }, [el('strong', { text: 'You’re all caught up' }), document.createTextNode('When a tenant reports something, we’ll sort it out and bring it here for a quick yes or no.')]));
 
-  if (other.length) parts.push(el('h2', { class: 'section-title', text: 'Serv is handling' }), ...other.map(otherCard));
+  if (other.length) parts.push(el('h2', { class: 'section-title', text: 'We’re handling' }), ...other.map(otherCard));
 
   if (handled.length) {
     parts.push(
@@ -173,8 +173,8 @@ function render() {
       el('summary', { text: `Your building file (${state.file.length})` }),
       state.file.length
         ? el('ul', { class: 'list', 'data-private': '' }, state.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: KIND[f.kind] ?? f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })])))
-        : el('p', { class: 'hint', text: 'Nothing yet. Serv adds what a pro needs to know: shutoffs, equipment, access.' }),
-      el('p', { class: 'small', style: 'margin-top:12px', text: 'Every approved job is added here, so the next pro starts with the full picture.' }),
+        : el('p', { class: 'hint', text: 'Nothing here yet. We’ll add what a pro should know, like shutoffs, equipment and how to get in.' }),
+      el('p', { class: 'small', style: 'margin-top:12px', text: 'Every job you approve gets added here, so the next pro walks in knowing the full story.' }),
     ]),
   );
 

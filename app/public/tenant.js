@@ -9,15 +9,15 @@ let sending = false;
 function build() {
   $('bar').replaceChildren(header('Tenant'));
 
-  const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen sink keeps dripping even when it is off, since Friday', rows: 4, name: 'message' });
+  const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen sink keeps dripping even when it’s turned off. Started Friday.', rows: 4, name: 'message' });
   const photoInput = el('input', { id: 'photo', type: 'file', accept: 'image/*' });
   const preview = el('img', { id: 'preview', alt: 'Photo to send', hidden: true });
   const photoLabel = document.createTextNode('Add a photo');
-  const photoHint = el('span', { class: 'small', text: 'Optional. It helps Serv pick the right fix.' });
+  const photoHint = el('span', { class: 'small', text: 'Optional, but it helps us get the fix right.' });
   const removePhoto = el('button', { class: 'btn small ghost', type: 'button', text: 'Remove', 'aria-label': 'Remove photo', hidden: true });
   const error = el('p', { id: 'error', class: 'error', role: 'alert', hidden: true });
-  const send = el('button', { id: 'send', class: 'btn primary big block', type: 'submit', text: 'Send to Serv', 'data-ph': 'send-report' });
-  const wait = el('p', { id: 'wait', class: 'small wait-hint', role: 'status', hidden: true, text: 'This usually takes about 10 seconds.' });
+  const send = el('button', { id: 'send', class: 'btn primary big block', type: 'submit', text: 'Send my report', 'data-ph': 'send-report' });
+  const wait = el('p', { id: 'wait', class: 'small wait-hint', role: 'status', hidden: true, text: 'Hang tight, this usually takes about 10 seconds.' });
 
   const chips = el('div', { class: 'chips' }, EXAMPLES.map((text) => {
     const chip = el('button', { class: 'chip', type: 'button', text, 'data-ph': 'example' });
@@ -33,8 +33,8 @@ function build() {
   ]);
 
   const form = el('form', { id: 'report', class: 'card' }, [
-    el('label', { class: 'field' }, [document.createTextNode('What is wrong?'), message]),
-    el('p', { class: 'small', text: 'Or tap an example to start:' }),
+    el('label', { class: 'field' }, [document.createTextNode('What’s going on?'), message]),
+    el('p', { class: 'small', text: 'Not sure how to put it? Tap one to start:' }),
     chips,
     photo,
     send,
@@ -45,10 +45,10 @@ function build() {
   $('page').replaceChildren(
     el('div', { class: 'hero' }, [
       el('p', { class: 'eyebrow', text: `Unit ${state.unit} · ${state.building.address.split(',')[0]}` }),
-      el('h1', { text: 'Something broken?' }),
-      el('p', { text: 'Tell Serv what is wrong and we will take care of it.' }),
+      el('h1', { text: 'Something not working?' }),
+      el('p', { text: 'Tell us what’s wrong and we’ll take it from here.' }),
     ]),
-    el('div', { class: 'alert', role: 'note', text: 'Gas smell, fire, smoke, or someone hurt? Leave and call 911 first. Then message Serv.' }),
+    el('div', { class: 'alert', role: 'note', text: 'Smell gas, see smoke or fire, or is someone hurt? Get out and call 911 first. Then let us know here.' }),
     form,
     el('div', { id: 'list' }),
   );
@@ -83,7 +83,7 @@ function build() {
     send.disabled = true;
     sending = true;
     form.setAttribute('aria-busy', 'true');
-    send.textContent = 'Serv is reading it…';
+    send.textContent = 'Reading your report…';
     wait.hidden = false;
     wait.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     track('report_submitted', { has_photo: Boolean(photoDataUrl), length: message.value.length });
@@ -94,7 +94,7 @@ function build() {
       message.value = '';
       setPhoto(null);
       renderList(data.request.id);
-      announce(`Report sent. ${data.request.status.label}. ${data.request.status.detail}`);
+      announce(`Got it, your report is in. ${data.request.status.label}. ${data.request.status.detail}`);
       $('list').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       showError(err.message);
@@ -104,7 +104,7 @@ function build() {
       sending = false;
       wait.hidden = true;
       form.removeAttribute('aria-busy');
-      send.textContent = 'Send to Serv';
+      send.textContent = 'Send my report';
     }
   });
 }
@@ -118,11 +118,11 @@ function showError(text) {
 
 // Where a report stands, as four steps. Each step is [label, state]; state is done, now, stop or empty.
 const STEPS = {
-  waiting: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approves', 'now'], ['Pro scheduled', '']],
-  approved: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approved', 'done'], ['Pro scheduled', 'done']],
-  owner: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner approved', 'done'], ['Owner picks the pro', 'now']],
-  later: [['Reported', 'done'], ['Serv reviewed', 'done'], ['Owner: not now', 'stop'], ['Pro scheduled', '']],
-  person: [['Reported', 'done'], ['A person at Serv is on it', 'now'], ['Owner approves', ''], ['Pro scheduled', '']],
+  waiting: [['You told us', 'done'], ['We checked it', 'done'], ['Owner’s OK', 'now'], ['Pro is booked', '']],
+  approved: [['You told us', 'done'], ['We checked it', 'done'], ['Owner said OK', 'done'], ['Pro is booked', 'done']],
+  owner: [['You told us', 'done'], ['We checked it', 'done'], ['Owner said OK', 'done'], ['Owner is picking a pro', 'now']],
+  later: [['You told us', 'done'], ['We checked it', 'done'], ['Owner said not now', 'stop'], ['Pro is booked', '']],
+  person: [['You told us', 'done'], ['Our team is on it', 'now'], ['Owner’s OK', ''], ['Pro is booked', '']],
 };
 const SAY = { done: 'done', now: 'in progress', stop: 'stopped', '': 'not yet' };
 
@@ -149,7 +149,7 @@ function renderList(highlightId) {
         r.reply ? el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: 'Serv' }), document.createTextNode(r.reply)]) : null,
         timeline(r.status.code),
         el('div', { class: `status ${r.status.code}` },[el('b', { text: r.status.label }), document.createTextNode(r.status.detail)]),
-        ...(r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `Message from Serv · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })])),
+        ...(r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `A note from our team · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })])),
       ]),
     ),
   );
@@ -163,7 +163,7 @@ async function refresh() {
     if (sending || JSON.stringify(next.requests) === JSON.stringify(state.requests)) return;
     state = next;
     renderList();
-    announce('Your reports were updated.');
+    announce('There’s an update on your reports.');
   } catch { /* keep what is on screen; the next check tries again */ }
 }
 

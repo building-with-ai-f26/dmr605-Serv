@@ -42,9 +42,9 @@ window.URGENCY = { life_safety: 'Emergency', urgent: 'Urgent', routine: 'Routine
 window.linkToken = () => location.pathname.split('/')[2] || '';
 
 /** A page for a link that does not work. Says so without hinting whether the link ever existed. */
-window.showBadLink = function showBadLink(message = 'This link is not working.') {
+window.showBadLink = function showBadLink(message = 'Sorry, this link isn’t working.') {
   document.querySelector('.page').replaceChildren(
-    el('div', { class: 'card empty' }, [el('strong', { text: message }), document.createTextNode('Ask Serv or your building owner to send it again.')]),
+    el('div', { class: 'card empty' }, [el('strong', { text: message }), document.createTextNode('Ask your building owner, or us at Serv, to send you a fresh one.')]),
   );
 };
 
@@ -90,7 +90,94 @@ window.shrinkPhoto = function shrinkPhoto(file) {
       URL.revokeObjectURL(img.src);
       resolve(canvas.toDataURL('image/jpeg', 0.8));
     };
-    img.onerror = () => reject(new Error('That file is not a photo the browser can read.'));
+    img.onerror = () => reject(new Error('Hmm, we couldn’t open that file as a photo. Try a different one?'));
     img.src = URL.createObjectURL(file);
   });
 };
+
+// Address suggestions, shared by the front door and the staff page's "Add a building" form.
+(() => {
+  // GeoSearch names streets in capitals with bare numbers ("1 DEMO LANE", "40 STREET"). People write "1 Demo Lane" and "40th Street".
+  const STREET_WORDS = /^(street|st|avenue|ave|road|rd|place|pl|drive|dr|lane|ln|terrace|ter|court|ct|boulevard|blvd|way|parkway|pkwy|walk|crescent|loop)$/i;
+  const ordinal = (n) => {
+    const v = Number(n) % 100;
+    return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][Number(n) % 10] || 'th');
+  };
+  const titleWord = (w) => w.toLowerCase().replace(/(^|[-'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  function streetName(name) {
+    const words = String(name).trim().split(/\s+/);
+    return words.map((w, i) => {
+      if (/^\d+$/.test(w) && i > 0 && STREET_WORDS.test(words[i + 1] || '')) return ordinal(w);
+      return /\d/.test(w) ? w.toLowerCase() : titleWord(w);
+    }).join(' ');
+  }
+  // One suggestion: what goes in the box ("1 Demo Lane, Queens"), and a quieter line with the neighborhood and ZIP.
+  function suggestion(p) {
+    const street = streetName(p.name);
+    const sub = `${[p.neighbourhood, p.borough].filter(Boolean).join(', ')} ${p.postalcode || ''}`.trim();
+    return { street, sub, value: p.borough ? `${street}, ${p.borough}` : street };
+  }
+
+  // Address suggestions from NYC Planning's free GeoSearch (no key). Typing still works if it is slow or down.
+  // input is a role=combobox text box, list the empty <ul role=listbox> under it; onPick runs after a pick.
+  window.addressSuggest = function addressSuggest(input, list, onPick) {
+    let items = [];
+    let active = -1;
+    let timer = null;
+    let ctrl = null;
+    const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
+    const choose = (i) => { if (!items[i]) return; input.value = items[i].value; close(); if (onPick) onPick(items[i]); };
+    const mark = (i) => {
+      active = i;
+      [...list.children].forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
+      if (i >= 0) input.setAttribute('aria-activedescendant', `${list.id}-opt-${i}`);
+    };
+    function render() {
+      list.replaceChildren(...items.map((item, i) => {
+        const li = el('li', { id: `${list.id}-opt-${i}`, 'aria-selected': 'false' }, [
+          el('span', { class: 'addr-main', text: item.street }),
+          item.sub ? el('span', { class: 'addr-sub', text: item.sub }) : null,
+        ]);
+        li.setAttribute('role', 'option');
+        li.addEventListener('mousedown', (e) => { e.preventDefault(); choose(i); });
+        return li;
+      }));
+      list.hidden = !items.length;
+      input.setAttribute('aria-expanded', String(items.length > 0));
+      active = -1;
+    }
+    async function lookup(text) {
+      if (ctrl) ctrl.abort();
+      ctrl = new AbortController();
+      const stop = setTimeout(() => ctrl.abort(), 3000);
+      try {
+        const res = await fetch(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(text)}`, { signal: ctrl.signal });
+        const data = await res.json();
+        const seen = new Set();
+        // House numbers that start with what was typed come first; otherwise GeoSearch's order stands.
+        const typed = (text.match(/^[\d-]+/) || [''])[0].replace(/-/g, '');
+        const first = (p) => (typed && String(p.housenumber).replace(/-/g, '').startsWith(typed) ? 0 : 1);
+        items = (data.features || []).map((f) => f.properties || {}).filter((p) => p.housenumber && p.name)
+          .map((p, n) => ({ p, n })).sort((a, b) => first(a.p) - first(b.p) || a.n - b.n)
+          .map(({ p }) => suggestion(p))
+          .filter((s) => !seen.has(s.value) && seen.add(s.value)).slice(0, 5);
+        if (document.activeElement === input) render();
+      } catch { items = []; close(); }
+      finally { clearTimeout(stop); }
+    }
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const text = input.value.trim();
+      if (text.length < 4 || !/\d/.test(text)) { items = []; return close(); }
+      timer = setTimeout(() => lookup(text), 250);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (list.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark(Math.min(active + 1, items.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(active - 1, 0)); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(active); }
+      else if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', () => setTimeout(close, 100));
+  };
+})();

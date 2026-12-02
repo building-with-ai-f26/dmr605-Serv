@@ -14,7 +14,7 @@ const tradeLabel = (t) => TRADE_LABELS[t] || t.charAt(0).toUpperCase() + t.slice
 
 api('/api/apply')
   .then(({ trades = [] }) => $('trade').append(...trades.map((t) => el('option', { value: t, text: tradeLabel(t) }))))
-  .catch(() => showError('Could not reach Serv. Check your connection and reload the page.'));
+  .catch(() => showError('We couldn’t reach Serv. Check your internet connection and reload the page.'));
 
 let started = false;
 $('apply').addEventListener('input', (e) => {
@@ -42,13 +42,13 @@ function showError(text, field) {
 
 // Checks the browser can do without a round trip; the server checks everything again.
 function check(v) {
-  if (v.name.length < 2) return ['Enter your name, for example Rosa Martinez.', 'name'];
-  if (!v.trade) return ['Pick your trade.', 'trade'];
-  if (!v.phone && !v.email) return ['Give a phone number or an email so Serv can reach you.', 'phone'];
-  if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return ['That email does not look right. Check it, or leave it empty and give a phone number.', 'email'];
-  if (v.neighborhoods.length < 2) return ['List the neighborhoods you work in, for example Jackson Heights, Elmhurst.', 'neighborhoods'];
-  if (v.years === '') return ['Enter your years of experience. Use 0 if you are just starting.', 'years'];
-  if (!v.consent) return ['Check the box so Serv can contact you and check your license.', 'consent'];
+  if (v.name.length < 2) return ['What’s your name? For example, Rosa Martinez.', 'name'];
+  if (!v.trade) return ['Which trade do you work in? Pick one from the list.', 'trade'];
+  if (!v.phone && !v.email) return ['Add a phone number or an email so we can reach you.', 'phone'];
+  if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return ['That email doesn’t look quite right. Check it, or leave it blank and add a phone number.', 'email'];
+  if (v.neighborhoods.length < 2) return ['Which neighborhoods do you work in? For example, Jackson Heights, Elmhurst.', 'neighborhoods'];
+  if (v.years === '') return ['How many years have you been doing this? Put 0 if you’re just starting out.', 'years'];
+  if (!v.consent) return ['Please check the box so we can contact you and look up your license.', 'consent'];
   return null;
 }
 
@@ -71,7 +71,7 @@ $('apply').addEventListener('submit', async (e) => {
   try {
     await api('/api/apply', v);
     track('pro_apply_submitted', { ok: true });
-    $('done-title').textContent = `Thanks, ${v.name.split(/\s+/)[0]}.`;
+    $('done-title').textContent = `Thanks, ${v.name.split(/\s+/)[0]}!`;
     $('apply').hidden = true;
     document.querySelector('.hero').hidden = true;
     $('done').hidden = false;
@@ -81,7 +81,7 @@ $('apply').addEventListener('submit', async (e) => {
   } catch (err) {
     track('pro_apply_submitted', { ok: false });
     if (err.status) showError(err.message, err.field);
-    else showError('Could not reach Serv. Check your connection and try again.');
+    else showError('We couldn’t reach Serv. Check your internet connection and try again.');
   }
   send.disabled = false;
   $('apply').removeAttribute('aria-busy');

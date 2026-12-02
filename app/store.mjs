@@ -198,13 +198,13 @@ const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ')
 export function addBuilding(db, input) {
   const address = clean(input.address, 160);
   const ownerName = clean(input.ownerName, 80);
-  if (address.length < 5) throw new Error('Enter the building\'s street address.');
-  if (!ownerName) throw new Error('Enter the owner\'s name.');
+  if (address.length < 5) throw new Error('Please add the building’s street address.');
+  if (!ownerName) throw new Error('Please add the owner’s name.');
   const kind = BUILDING_KINDS.includes(input.kind) ? input.kind : BUILDING_KINDS[0];
   const ownerEmail = clean(input.ownerEmail, 120);
-  if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) throw new Error('That owner email does not look right.');
+  if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) throw new Error('That owner email doesn’t look quite right.');
   const names = [...new Set((Array.isArray(input.units) ? input.units : []).map((u) => clean(u, 12)).filter(Boolean))];
-  if (names.length < 1 || names.length > 8) throw new Error('List between 1 and 8 units, for example 1F, 2F.');
+  if (names.length < 1 || names.length > 8) throw new Error('Please list 1 to 8 units, like 1F, 2F.');
   const taken = codesIn(db);
   const building = {
     id: `bldg-${crypto.randomBytes(4).toString('hex')}`,
@@ -225,7 +225,7 @@ export function addBuilding(db, input) {
 /** Adds one note to a building's file. */
 export function addFileNote(building, input) {
   const text = clean(input.text, 500);
-  if (text.length < 3) throw new Error('Write the note first.');
+  if (text.length < 3) throw new Error('Write the note first, then tap Add.');
   const note = { id: `n-${crypto.randomBytes(3).toString('hex')}`, kind: FILE_KINDS.includes(input.kind) ? input.kind : 'note', text };
   building.file.push(note);
   return note;
@@ -246,14 +246,14 @@ export function addStaffMessage(request, input, now = new Date()) {
 /** Adds a pro to Serv's bench from the staff form. Throws an Error with a message a person can act on. */
 export function addPro(db, input) {
   const name = clean(input.name, 60);
-  if (name.length < 2) throw new Error('Enter the pro\'s name.');
-  if (!TRADES.includes(input.trade)) throw new Error('Pick a trade from the price list.');
+  if (name.length < 2) throw new Error('Please add the pro’s name.');
+  if (!TRADES.includes(input.trade)) throw new Error('Please pick a trade from the list.');
   const licensed = clean(input.licensed, 120);
-  if (!licensed) throw new Error('Note the license or insurance Serv has on file.');
+  if (!licensed) throw new Error('Please note the license or insurance we have on file.');
   const nextOpening = clean(input.nextOpening, 80) || 'ask Serv';
   const raw = input.blocksAway;
   const blocks = raw === '' || raw === undefined || raw === null ? 10 : Number(raw);
-  if (!Number.isFinite(blocks) || blocks < 0 || blocks > 500) throw new Error('Blocks away should be a number from 0 to 500.');
+  if (!Number.isFinite(blocks) || blocks < 0 || blocks > 500) throw new Error('Blocks away should be a number between 0 and 500.');
   const pro = { id: `pro-${crypto.randomBytes(4).toString('hex')}`, name, trade: input.trade, blocksAway: Math.round(blocks), nextOpening, licensed, code: newCode(db), token: newToken() };
   db.bench.push(pro);
   return pro;
@@ -270,22 +270,22 @@ const fieldError = (message, field) => Object.assign(new Error(message), { field
  */
 export function addApplication(db, input, now = new Date()) {
   const name = clean(input.name, 60);
-  if (name.length < 2) throw fieldError('Enter your name, for example Rosa Martinez.', 'name');
-  if (!TRADES.includes(input.trade)) throw fieldError('Pick your trade.', 'trade');
+  if (name.length < 2) throw fieldError('What’s your name? For example, Rosa Martinez.', 'name');
+  if (!TRADES.includes(input.trade)) throw fieldError('Which trade do you work in? Pick one from the list.', 'trade');
   const phone = clean(input.phone, 30);
   const email = clean(input.email, 120);
-  if (!phone && !email) throw fieldError('Give a phone number or an email so Serv can reach you.', 'phone');
-  if (phone && (!/^[\d\s()+.-]+$/.test(phone) || phone.replace(/\D/g, '').length < 10)) throw fieldError('Check the phone number. Include the area code, like 718 555 0142.', 'phone');
-  if (email && !EMAIL.test(email)) throw fieldError('That email does not look right. Check it, or leave it empty and give a phone number.', 'email');
+  if (!phone && !email) throw fieldError('Add a phone number or an email so we can reach you.', 'phone');
+  if (phone && (!/^[\d\s()+.-]+$/.test(phone) || phone.replace(/\D/g, '').length < 10)) throw fieldError('That phone number looks a little off. Include the area code, like 718 555 0142.', 'phone');
+  if (email && !EMAIL.test(email)) throw fieldError('That email doesn’t look quite right. Check it, or leave it blank and add a phone number.', 'email');
   const license = clean(input.license, 120);
   const neighborhoods = clean(input.neighborhoods, 200);
-  if (neighborhoods.length < 2) throw fieldError('List the neighborhoods you work in, for example Jackson Heights, Elmhurst.', 'neighborhoods');
+  if (neighborhoods.length < 2) throw fieldError('Which neighborhoods do you work in? For example, Jackson Heights, Elmhurst.', 'neighborhoods');
   const rawYears = typeof input.years === 'string' ? input.years.trim() : input.years;
   const years = rawYears === '' || rawYears === undefined || rawYears === null ? NaN : Number(rawYears);
-  if (!Number.isInteger(years) || years < 0 || years > 70) throw fieldError('Years of experience should be a whole number from 0 to 70.', 'years');
+  if (!Number.isInteger(years) || years < 0 || years > 70) throw fieldError('Years of experience should be a whole number, 0 to 70.', 'years');
   const rawNote = typeof input.note === 'string' ? input.note.trim() : '';
-  if (rawNote.length > 500) throw fieldError('Keep the note under 500 characters.', 'note');
-  if (input.consent !== true) throw fieldError('Check the box so Serv can contact you and check your license.', 'consent');
+  if (rawNote.length > 500) throw fieldError('Please keep the note under 500 characters.', 'note');
+  if (input.consent !== true) throw fieldError('Please check the box so we can contact you and look up your license.', 'consent');
   const application = {
     id: `app-${crypto.randomBytes(4).toString('hex')}`,
     createdAt: now.toISOString(),
