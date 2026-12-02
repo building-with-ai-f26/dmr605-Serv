@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#fbf8f1" />
-  <title>Serv · the super for small buildings</title>
+  <title>Serv · a good super for small buildings</title>
   <link rel="preload" href="/fonts/fraunces-v1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/instrument-sans-v1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/style.css" />
@@ -16,7 +16,7 @@
   <header class="bar" id="bar"></header>
   <main class="page" id="page">
     <div class="hero front">
-      <!-- A Queens two-family house: gable roof, two floors, two front doors, a stoop. -->
+      <!-- A two-family house: gable roof, two floors, two front doors, a stoop. -->
       <svg class="house" viewBox="0 0 320 138" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M4 128h312" />
         <path class="ground" d="M4 135h312" />
@@ -37,38 +37,38 @@
         <path d="M290 128v-14h16v14M286 114h24" opacity=".6" />
       </svg>
       <div>
-        <p class="eyebrow">For two- to four-family homes in Queens</p>
-        <h1>The super for buildings too small to have one.</h1>
-        <p>Tell us what’s broken. We’ll line up a trusted local pro at a fair, set price, and the owner says yes with one tap.</p>
+        <p class="eyebrow">For two- to four-family rentals</p>
+        <h1>Every small building deserves a good super.</h1>
+        <p>Tenants tell us what’s broken, in their own words. We find a trusted pro nearby at a price that’s set up front, and the owner gives the go-ahead with one tap. No phone tag, no surprise bills.</p>
       </div>
     </div>
 
     <section class="card welcome" id="welcome" hidden aria-labelledby="welcome-title">
-      <h2 class="display" id="welcome-title" style="font-size:20px">Good to see you again</h2>
+      <h2 class="display" id="welcome-title" style="font-size:20px">Welcome back</h2>
       <a class="btn primary big block ph-no-capture" id="continue" href="/"><span class="continue-text"><span id="continue-title">Go to your building page</span><small id="continue-label" data-private></small></span><span aria-hidden="true">→</span></a>
       <button class="btn link" type="button" id="forget">Not you? Sign out on this phone</button>
     </section>
 
     <form class="card" id="enter" novalidate>
       <fieldset>
-        <legend class="steps-head"><span class="step-no" aria-hidden="true">1</span>First, who are you?</legend>
+        <legend class="steps-head"><span class="step-no" aria-hidden="true">1</span>Let’s get you started</legend>
         <div class="roles">
           <label class="role" data-ph="role-tenant">
             <input type="radio" name="role" value="tenant" />
             <span class="role-icon" data-icon="door"></span>
-            <span class="role-text"><strong>Tenant</strong><span>Something needs fixing</span></span>
+            <span class="role-text"><strong>Tenant</strong><span>I rent here and something needs fixing</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
           <label class="role" data-ph="role-owner">
             <input type="radio" name="role" value="owner" />
             <span class="role-icon" data-icon="key"></span>
-            <span class="role-text"><strong>Owner</strong><span>Okay repairs for my building</span></span>
+            <span class="role-text"><strong>Owner</strong><span>I own the building and approve repairs</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
           <label class="role" data-ph="role-pro">
             <input type="radio" name="role" value="pro" />
             <span class="role-icon" data-icon="wrench"></span>
-            <span class="role-text"><strong>Maintenance pro</strong><span>Find work or see my jobs</span></span>
+            <span class="role-text"><strong>Maintenance pro</strong><span>I do repairs and want steady local work</span></span>
             <span class="role-dot" aria-hidden="true"></span>
           </label>
         </div>
@@ -80,17 +80,17 @@
           <div class="roles" role="radiogroup" aria-label="New to Serv, or already working with us?">
             <label class="role compact" data-ph="pro-apply">
               <input type="radio" name="promode" value="apply" />
-              <span class="role-text"><strong>I’d like to join Serv</strong><span>New here? You don’t need a code.</span></span>
+              <span class="role-text"><strong>I’m new and want to join</strong><span>Takes about two minutes. No code needed.</span></span>
               <span class="role-dot" aria-hidden="true"></span>
             </label>
             <label class="role compact" data-ph="pro-code">
               <input type="radio" name="promode" value="code" />
-              <span class="role-text"><strong>I already have a pro code</strong><span>See the jobs waiting for you.</span></span>
+              <span class="role-text"><strong>I already work with Serv</strong><span>Enter your pro code to see your jobs.</span></span>
               <span class="role-dot" aria-hidden="true"></span>
             </label>
           </div>
           <div class="apply-box" id="apply-box">
-            <p>Tell us your trade and where you like to work. It takes about two minutes, and a real person on our team reads every application.</p>
+            <p>We’re always looking for good plumbers, electricians, heating techs and handypeople. Tell us your trade and the neighborhoods you like to work in. A real person on our team reads every application, usually within a few days.</p>
             <a class="btn primary big block" id="apply-go" href="/join">Start my application <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -100,7 +100,7 @@
             <input id="address" name="address" autocomplete="off" maxlength="160" placeholder="1 Demo Lane" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" />
             <ul id="addr-list" class="addr-list" role="listbox" aria-label="NYC addresses" hidden></ul>
           </span>
-          <span class="help">Start typing and pick your building from the list, or just type the house number and street.</span>
+          <span class="help">Start typing and pick your building from the list. If it doesn’t show up, the house number and street are enough.</span>
         </label>
         <label class="field">
           <span id="code-label">Code</span>
@@ -111,15 +111,15 @@
         <button class="btn primary big block" type="submit" id="go">Take me to my page</button>
         <p class="wake" id="wake" role="status" hidden></p>
         <p class="error" id="error" role="alert" hidden></p>
-        <p class="stuck" id="stuck" hidden>Still not working? No worries. Ask your landlord, or whoever gave you the code, to send it again.</p>
+        <p class="stuck" id="stuck" hidden>Still can’t get in? It happens. Ask your landlord, or whoever gave you the code, to send it again.</p>
         </div>
       </fieldset>
     </form>
 
     <ol class="how" aria-label="How Serv works">
-      <li>A tenant tells us what’s broken.</li>
-      <li>We match it to a fair, set price and a trusted local pro.</li>
-      <li>The owner says yes with one tap.</li>
+      <li>You tell us what’s wrong, in any language.</li>
+      <li>We match it to a fair, fixed price and a trusted pro nearby.</li>
+      <li>The owner says yes with one tap, and help is on the way.</li>
     </ol>
 
     <div id="demo"></div>
@@ -135,9 +135,9 @@
     const KEY = 'serv.remember';
     const SAFE_LINK = /^\/(t|o|p)\/[A-Za-z0-9_-]+$/;
     const ROLE = {
-      tenant: { title: 'Where do you live?', code: 'Unit code', help: 'You’ll find your unit code on the Serv notice in your building. Can’t find it? Your landlord can send it to you.' },
-      owner: { title: 'Which building is yours?', code: 'Owner code', help: 'We sent your owner code when your building joined Serv. Lost it? Just ask us.' },
-      pro: { title: 'New to Serv?', code: 'Pro code', help: 'We sent your pro code when you joined. No address needed.' },
+      tenant: { title: 'Find your home', code: 'Unit code', help: 'It’s on the Serv notice posted in your building. Can’t find it? Your landlord can send it to you.' },
+      owner: { title: 'Find your building', code: 'Owner code', help: 'We sent it when your building joined Serv. Misplaced it? Reach out and we’ll send it again.' },
+      pro: { title: 'Glad you’re here', code: 'Pro code', help: 'We sent it when you joined. You won’t need an address.' },
     };
 
     // "Remember me" keeps only the page link and its label on this phone, never the code.
@@ -209,7 +209,7 @@
       const applying = proMode() === 'apply';
       $('apply-box').hidden = !applying;
       $('door-part').hidden = applying;
-      $('details-title').textContent = applying ? 'New to Serv?' : 'Your pro code';
+      $('details-title').textContent = applying ? 'Glad you’re here' : 'Welcome back';
     }
     document.querySelectorAll('input[name=promode]').forEach((input) => input.addEventListener('change', () => {
       showProMode();
