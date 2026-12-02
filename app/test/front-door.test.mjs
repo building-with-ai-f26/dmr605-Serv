@@ -132,9 +132,9 @@ test('enter: a wrong code and a wrong address get the same 404; bad input gets a
   assert.equal(wrongAddress.status, 404);
   const [a, b] = [await wrongCode.json(), await wrongAddress.json()];
   assert.deepEqual(a, b);
-  assert.match(a.error, /couldn't match that address and code\. Codes look like K7P-4QX/);
+  assert.match(a.error, /couldn’t match that address and code\. Codes look like K7P-4QX/);
   assert.doesNotMatch(JSON.stringify(a), /ZZZ|TN2|Demo|Ln/, 'the answer repeats nothing typed');
-  assert.deepEqual(await (await s.send('/api/enter', { role: 'landlord', address: 'x', code: 'x' })).json(), { error: 'Pick who you are.' });
+  assert.deepEqual(await (await s.send('/api/enter', { role: 'landlord', address: 'x', code: 'x' })).json(), { error: 'Please pick who you are first.' });
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: ' - ' })).status, 400);
   assert.equal((await s.send('/api/enter', { role: 'owner', address: '', code: 'HQ4-7KM' })).status, 400);
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln' })).status, 400);
@@ -148,7 +148,7 @@ test('enter: wrong tries are limited per caller, and past the limit even a right
   for (let i = 0; i < 10; i++) assert.equal((await s.send('/api/enter', { role: 'pro', code: `ZZZ-ZZ${'23456789AB'[i]}` })).status, 404);
   const limited = await s.send('/api/enter', { role: 'pro', code: 'PR5-R2S' });
   assert.equal(limited.status, 429);
-  assert.deepEqual(await limited.json(), { error: 'Too many tries. Wait a few minutes and try again.' });
+  assert.deepEqual(await limited.json(), { error: 'That’s a lot of tries. Take a short break and try again in a few minutes.' });
   assert.equal((await s.send('/api/enter', { role: 'tenant', address: '1 Demo Ln', code: 'TN2-8RD' })).status, 429);
 });
 

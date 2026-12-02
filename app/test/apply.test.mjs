@@ -57,18 +57,18 @@ test('apply: missing or wrong fields get a message that says what to fix, and no
   const s = await start(t);
   const cases = [
     [{ phone: '', email: '' }, 'phone', /phone number or an email/],
-    [{ email: 'marisol@', phone: '' }, 'email', /email does not look right/],
-    [{ email: 'not an email' }, 'email', /email does not look right/],
+    [{ email: 'marisol@', phone: '' }, 'email', /email doesn’t look quite right/],
+    [{ email: 'not an email' }, 'email', /email doesn’t look quite right/],
     [{ phone: '555-01' }, 'phone', /area code/],
-    [{ name: ' ' }, 'name', /Enter your name/],
-    [{ trade: 'roofing' }, 'trade', /Pick your trade/],
+    [{ name: ' ' }, 'name', /What’s your name/],
+    [{ trade: 'roofing' }, 'trade', /Which trade do you work in/],
     [{ neighborhoods: '' }, 'neighborhoods', /neighborhoods/],
-    [{ years: '' }, 'years', /whole number from 0 to 70/],
+    [{ years: '' }, 'years', /whole number, 0 to 70/],
     [{ years: 'lots' }, 'years', /whole number/],
     [{ years: 90 }, 'years', /whole number/],
     [{ note: 'x'.repeat(501) }, 'note', /under 500 characters/],
-    [{ consent: false }, 'consent', /Check the box/],
-    [{ consent: 'yes' }, 'consent', /Check the box/],
+    [{ consent: false }, 'consent', /check the box/],
+    [{ consent: 'yes' }, 'consent', /check the box/],
   ];
   for (const [change, field, message] of cases) {
     const res = await s.send('/api/apply', { ...GOOD, ...change });
@@ -96,7 +96,7 @@ test('apply: three applications an hour per caller, then a 429 that says Serv ha
   for (let i = 0; i < 3; i++) assert.equal((await s.send('/api/apply', GOOD)).status, 201);
   const limited = await s.send('/api/apply', GOOD);
   assert.equal(limited.status, 429);
-  assert.match((await limited.json()).error, /already has your application/);
+  assert.match((await limited.json()).error, /already have your application/);
   assert.equal(s.store.db.applications.length, 3);
 });
 

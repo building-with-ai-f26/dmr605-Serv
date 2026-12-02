@@ -77,7 +77,7 @@ function readJson(req) {
       size += c.length;
       if (size > MAX_BODY) {
         // Keep reading (and dropping) the rest so the answer can be sent; destroying the socket here hid the message.
-        if (size - c.length <= MAX_BODY) reject(Object.assign(new Error('That photo is too large.'), { status: 413 }));
+        if (size - c.length <= MAX_BODY) reject(Object.assign(new Error('That photo is too big. Try a smaller one?'), { status: 413 }));
       } else chunks.push(c);
     });
     req.on('end', () => {
@@ -133,12 +133,12 @@ const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
 function tenantRequest(r) {
   let status;
   const d = r.decision;
-  if (r.proposal.kind === 'emergency') status = { code: 'emergency', label: 'Emergency', detail: 'Call 911 now. Then call your building owner.' };
-  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'Serv is on it', detail: 'A person at Serv is reading your report. This page checks for updates on its own.' };
-  else if (!d) status = { code: 'waiting', label: 'Waiting for your owner', detail: 'Serv has asked your owner to approve the repair. This page checks for updates on its own.' };
-  else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
-  else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner will pick the person who comes.' };
-  else status = { code: 'later', label: 'On hold', detail: 'Your owner is not scheduling this right now.' };
+  if (r.proposal.kind === 'emergency') status = { code: 'emergency', label: 'Emergency', detail: 'Please call 911 right away, then let your building owner know.' };
+  else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'We’re on it', detail: 'Someone on our team is reading your report now. This page updates on its own.' };
+  else if (!d) status = { code: 'waiting', label: 'Waiting on your owner', detail: 'We’ve asked your owner to okay the repair. This page updates on its own.' };
+  else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved, help is on the way', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
+  else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner is choosing who comes to fix it.' };
+  else status = { code: 'later', label: 'On hold for now', detail: 'Your owner isn’t scheduling this right now. If it gets worse, send a new report.' };
   return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, reply: r.triage.tenantReply, urgency: r.triage.urgency, status };
 }
 
@@ -199,7 +199,7 @@ export function createApp(config, deps = {}) {
   }
 
   // ---- The front door: a role, an address and a short code open one private link ----
-  const ENTER_NOT_FOUND = 'We couldn\'t match that address and code. Codes look like K7P-4QX. Check the house number and street, or ask whoever gave you the code.';
+  const ENTER_NOT_FOUND = 'Hmm, we couldn’t match that address and code. Codes look like K7P-4QX. Double-check the house number and street, or ask whoever gave you the code.';
   let enterTries = [];
 
   /** Finds what the code opens. An address alone never opens anything; a wrong address and a wrong code look the same. */
@@ -223,17 +223,17 @@ export function createApp(config, deps = {}) {
   async function enter(req) {
     const body = await readJson(req);
     const role = ['tenant', 'owner', 'pro'].includes(body.role) ? body.role : null;
-    if (!role) return [400, { error: 'Pick who you are.' }];
+    if (!role) return [400, { error: 'Please pick who you are first.' }];
     const address = typeof body.address === 'string' ? body.address.trim().slice(0, 200) : '';
     const code = normalizeCode(body.code).slice(0, 40);
-    if (role !== 'pro' && !address) return [400, { error: 'Enter your building\'s street address.' }];
-    if (!code) return [400, { error: 'Enter your access code.' }];
+    if (role !== 'pro' && !address) return [400, { error: 'Please add your building’s street address.' }];
+    if (!code) return [400, { error: 'Please add your code.' }];
     // Only wrong tries count, per caller, with a higher ceiling across all callers. Checked before the lookup,
     // so a guesser past the limit learns nothing, not even whether a guess was right. The code is never logged.
     const now = Date.now();
     const who = clientOf(req);
     enterTries = enterTries.filter((t) => now - t.at < 15 * 60_000);
-    if (enterTries.filter((t) => t.who === who).length >= 10 || enterTries.length >= 300) return [429, { error: 'Too many tries. Wait a few minutes and try again.' }];
+    if (enterTries.filter((t) => t.who === who).length >= 10 || enterTries.length >= 300) return [429, { error: 'That’s a lot of tries. Take a short break and try again in a few minutes.' }];
     const found = lookUp(role, address, code);
     if (!found) {
       enterTries.push({ at: now, who });
@@ -255,9 +255,9 @@ export function createApp(config, deps = {}) {
     const who = clientOf(req);
     applyTries = applyTries.filter((t) => now - t.at < 86_400_000);
     if (applyTries.filter((t) => t.who === who && now - t.at < 3_600_000).length >= APPLY_PER_CALLER_PER_HOUR) {
-      return [429, { error: 'Serv already has your application. We\'ll reach out within a few days. To change something, apply again in an hour.' }];
+      return [429, { error: 'We already have your application, thanks! We’ll be in touch within a few days. Need to change something? You can apply again in an hour.' }];
     }
-    if (applyTries.length >= APPLY_PER_DAY) return [429, { error: 'Serv has had a lot of applications today. Please try again tomorrow.' }];
+    if (applyTries.length >= APPLY_PER_DAY) return [429, { error: 'We’ve had a lot of applications today. Please try again tomorrow, and thanks for your patience.' }];
     // A hidden box people never see. Bots fill it: they get the same thanks, and nothing is kept.
     const bot = typeof body.website === 'string' && body.website.trim() !== '';
     if (!bot) {
@@ -294,15 +294,15 @@ export function createApp(config, deps = {}) {
   // Reports started per unit link today, kept in memory (see report()). A restart forgets it; the saved count still holds.
   const unitTries = new Map();
   /** The triage for a report the AI never read: no match, treated as urgent, a person reads it. */
-  const unreadTriage = (why) => ({ summary: `Not read by the AI (${why}). Read the tenant's message.`, urgency: 'urgent', trade: null, priceItemId: null, confidence: 0, questions: [], fileEntryIds: [], tenantReply: FALLBACK_REPLY });
+  const unreadTriage = (why) => ({ summary: 'Our team is taking a closer look at this one.', unreadReason: why, urgency: 'urgent', trade: null, priceItemId: null, confidence: 0, questions: [], fileEntryIds: [], tenantReply: FALLBACK_REPLY });
 
   // The one user action: a tenant reports a problem and Serv works out what to do.
   async function report(found, body) {
     const { building, unit } = found;
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     const photo = typeof body.photoDataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(body.photoDataUrl) ? body.photoDataUrl : null;
-    if (message.length < 3) return [400, { error: 'Describe the problem in a few words.' }];
-    if (message.length > 2000) return [400, { error: 'Keep the message under 2,000 characters.' }];
+    if (message.length < 3) return [400, { error: 'Tell us a little about what’s wrong. A few words is fine.' }];
+    if (message.length > 2000) return [400, { error: 'That’s a long one! Please keep it under 2,000 characters.' }];
 
     // Stops one phone, or one prankster holding a link, from running up the AI bill. Counted here, before the AI
     // call starts, so thirty requests sent at once cannot all slip under the limit.
@@ -310,7 +310,7 @@ export function createApp(config, deps = {}) {
     const saved = store.db.requests.filter((r) => r.buildingId === building.id && r.unit === unit.name && r.at.slice(0, 10) === today).length;
     const started = unitTries.get(unit.token)?.day === today ? unitTries.get(unit.token).count : 0;
     if (reportsPerUnitPerDay > 0 && Math.max(saved, started) >= reportsPerUnitPerDay) {
-      return [429, { error: 'You have sent several reports today. Serv is working on them. For anything urgent, call your building owner.', code: 'unit_limit' }];
+      return [429, { error: 'You’ve sent a few reports today, and we’re working on them. If something is urgent, please call your building owner.', code: 'unit_limit' }];
     }
     unitTries.set(unit.token, { day: today, count: Math.max(saved, started) + 1 });
 
@@ -372,14 +372,14 @@ export function createApp(config, deps = {}) {
     // ---- Pro: /api/pro/<pro link> ----
     if (area === 'pro' && token && TOKEN.test(token)) {
       const pro = findPro(store.db, token);
-      if (!pro) return sendJson(res, 404, { error: 'This link is not working.' });
+      if (!pro) return sendJson(res, 404, { error: 'Sorry, this link isn’t working.' });
       if (req.method === 'GET' && !rest.length) return sendJson(res, 200, proState(pro));
     }
 
     // ---- Tenant: /api/tenant/<unit link> ----
     if (area === 'tenant' && token && TOKEN.test(token)) {
       const found = findTenant(store.db, token);
-      if (!found) return sendJson(res, 404, { error: 'This link is not working.' });
+      if (!found) return sendJson(res, 404, { error: 'Sorry, this link isn’t working.' });
       if (req.method === 'GET' && !rest.length) return sendJson(res, 200, tenantState(found));
       if (req.method === 'POST' && rest.join('/') === 'requests') {
         const [status, body] = await report(found, await readJson(req));
@@ -390,14 +390,14 @@ export function createApp(config, deps = {}) {
     // ---- Owner: /api/owner/<building link> ----
     if (area === 'owner' && token && TOKEN.test(token)) {
       const building = findOwner(store.db, token);
-      if (!building) return sendJson(res, 404, { error: 'This link is not working.' });
+      if (!building) return sendJson(res, 404, { error: 'Sorry, this link isn’t working.' });
       if (req.method === 'GET' && !rest.length) return sendJson(res, 200, ownerState(building));
       const m = rest.join('/').match(/^requests\/([a-z0-9-]+)\/decision$/);
       if (req.method === 'POST' && m) {
         const body = await readJson(req);
         const request = store.db.requests.find((r) => r.id === m[1] && r.buildingId === building.id);
-        if (!request) return sendJson(res, 404, { error: 'No such request.' });
-        if (!DECISIONS.includes(body.decision)) return sendJson(res, 400, { error: 'Unknown decision.' });
+        if (!request) return sendJson(res, 404, { error: 'We couldn’t find that repair.' });
+        if (!DECISIONS.includes(body.decision)) return sendJson(res, 400, { error: 'Sorry, we didn’t catch that answer. Please try again.' });
         try {
           decide(request, body.decision, building);
         } catch (err) {
@@ -421,9 +421,9 @@ export function createApp(config, deps = {}) {
         const given = typeof body.password === 'string' ? body.password : '';
         const right = !config.staffPassword || same(sign('check', given), sign('check', config.staffPassword));
         if (!right) {
-          if (loginTries.filter((t) => t.who === who).length >= 10 || loginTries.length >= 300) return sendJson(res, 429, { error: 'Too many tries. Wait a few minutes.' });
+          if (loginTries.filter((t) => t.who === who).length >= 10 || loginTries.length >= 300) return sendJson(res, 429, { error: 'Too many tries. Please wait a few minutes.' });
           loginTries.push({ at: now, who });
-          return sendJson(res, 401, { error: 'That password is not right.' });
+          return sendJson(res, 401, { error: 'That password didn’t work. Try again?' });
         }
         res.setHeader('Set-Cookie', `${STAFF_COOKIE}=${encodeURIComponent(config.staffPassword ? staffCookie(config.staffPassword) : 'open')}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${STAFF_DAYS * 86400}${config.hosted ? '; Secure' : ''}`);
         return sendJson(res, 200, { ok: true });
@@ -432,7 +432,7 @@ export function createApp(config, deps = {}) {
         res.setHeader('Set-Cookie', `${STAFF_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
         return sendJson(res, 200, { ok: true });
       }
-      if (!staffCookieValid(config.staffPassword, cookieOf(req, STAFF_COOKIE))) return sendJson(res, 401, { error: 'Sign in first.', code: 'signin' });
+      if (!staffCookieValid(config.staffPassword, cookieOf(req, STAFF_COOKIE))) return sendJson(res, 401, { error: 'Please sign in first.', code: 'signin' });
 
       if (req.method === 'GET' && sub === 'state') return sendJson(res, 200, staffState());
 
@@ -449,7 +449,7 @@ export function createApp(config, deps = {}) {
       const note = sub.match(/^buildings\/([a-z0-9-]+)\/notes$/);
       if (req.method === 'POST' && note) {
         const building = store.db.buildings.find((b) => b.id === note[1]);
-        if (!building) return sendJson(res, 404, { error: 'No such building.' });
+        if (!building) return sendJson(res, 404, { error: 'We couldn’t find that building.' });
         try {
           addFileNote(building, await readJson(req));
         } catch (err) {
@@ -483,7 +483,7 @@ export function createApp(config, deps = {}) {
         return sendJson(res, 200, { ...staffState(), ...(pro && { pro: { id: pro.id, name: pro.name, code: pro.code, link: `/p/${pro.token}` } }) });
       }
       if (req.method === 'POST' && sub === 'reset') {
-        if (config.hosted) return sendJson(res, 403, { error: 'Reset is turned off on the hosted app.' });
+        if (config.hosted) return sendJson(res, 403, { error: 'Resetting is turned off on the live app.' });
         await store.reset();
         return sendJson(res, 200, staffState());
       }
@@ -497,7 +497,7 @@ export function createApp(config, deps = {}) {
       });
     }
 
-    return sendJson(res, 404, { error: 'Not found.' });
+    return sendJson(res, 404, { error: 'Sorry, we couldn’t find that.' });
   }
 
   let loginTries = [];
@@ -548,7 +548,7 @@ export function createApp(config, deps = {}) {
       if (err instanceof TriageError) return sendJson(res, err.code === 'no_key' ? 503 : 502, { error: err.message, code: err.code });
       if (err.status) return sendJson(res, err.status, { error: err.message });
       console.error(err);
-      sendJson(res, 500, { error: 'Something went wrong on our side. Please try again in a minute.' });
+      sendJson(res, 500, { error: 'Sorry, something went wrong on our end. Please try again in a minute.' });
     }
   });
 }

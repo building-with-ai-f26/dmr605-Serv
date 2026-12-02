@@ -15,7 +15,7 @@ function signIn() {
   const password = el('input', { type: 'password', id: 'password', autocomplete: 'current-password', required: true });
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
   const form = el('form', { class: 'card' }, [
-    el('h1', { text: 'Staff sign-in', style: 'font-size:22px;margin-bottom:12px' }),
+    el('h1', { text: 'Staff sign in', style: 'font-size:22px;margin-bottom:12px' }),
     el('label', { class: 'field' }, [document.createTextNode('Password'), password]),
     el('button', { class: 'btn primary block', type: 'submit', text: 'Sign in' }),
     error,
@@ -104,9 +104,9 @@ function buildingCard(b) {
     linkRow('Owner', `/o/${b.ownerToken}`),
     codeRow(b.ownerCode),
     ...b.units.flatMap((u) => [linkRow(`Unit ${u.name}`, `/t/${u.token}`), codeRow(u.code)]),
-    el('p', { class: 'small', text: 'Anyone with a link, or with the street address and a code, can act as that owner or tenant. Send each one only to that person. At the front door, owners and tenants type the street address and their code.', style: 'margin-top:6px' }),
+    el('p', { class: 'small', text: 'Heads up: anyone with a link, or the street address plus a code, can act as that owner or tenant. Send each one only to the person it’s for. They sign in at the front door with the street address and their code.', style: 'margin-top:6px' }),
     el('p', { class: 'section-title', text: `Building file (${b.file.length})`, style: 'margin:16px 0 4px' }),
-    b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Empty. Add the shutoffs, equipment and access notes a pro needs.' }),
+    b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Nothing here yet. Add the shutoffs, equipment and access notes a pro will need.' }),
     noteForm,
     noteError,
   ]);
@@ -128,11 +128,11 @@ function addBuildingForm() {
   const form = el('form', { class: 'card' }, [
     el('h3', { text: 'Add a building', style: 'margin-bottom:12px' }),
     field('Street address', el('span', { class: 'addr-wrap' }, [f.address, addrList])),
-    field('Type', f.kind),
+    field('Building type', f.kind),
     field('Owner name', f.ownerName),
-    field('Owner email (optional)', f.ownerEmail, 'Used later to send the owner their approvals. Only with the owner’s consent.'),
-    field('Units', f.units, 'Separate with commas. Each unit gets its own private link.'),
-    el('button', { class: 'btn primary block', type: 'submit', text: 'Add building and make links' }),
+    field('Owner email (optional)', f.ownerEmail, 'We’ll use this later to send the owner their approvals, only if they’re okay with it.'),
+    field('Units', f.units, 'Separate them with commas. Each unit gets its own private link.'),
+    el('button', { class: 'btn primary block', type: 'submit', text: 'Add building and create links' }),
     error,
   ]);
   form.addEventListener('submit', async (e) => {
@@ -152,11 +152,11 @@ function addBuildingForm() {
 }
 
 function queue() {
-  if (!state.requests.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No reports yet' }), document.createTextNode('Reports from tenants appear here as they come in.')]);
+  if (!state.requests.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No reports yet' }), document.createTextNode('Reports from tenants will show up here as they come in.')]);
   return el('section', { class: 'card' }, [
     el('ul', { class: 'list' }, state.requests.map((r) => {
       const p = r.proposal;
-      const outcome = p.kind === 'offer' ? `${p.item.label} · ${money(p.item.priceUsd)} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}` : p.kind === 'emergency' ? 'EMERGENCY: tenant told to call 911' : 'Needs a person at Serv';
+      const outcome = p.kind === 'offer' ? `${p.item.label} · ${money(p.item.priceUsd)} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}` : p.kind === 'emergency' ? 'Emergency: tenant was told to call 911' : 'Needs someone on our team';
       return el('li', {}, [
         el('div', { class: 'top' }, [
           el('span', {}, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] }), document.createTextNode(` ${r.address} · Unit ${r.unit}`)]),
@@ -178,8 +178,8 @@ function benchView() {
         p.token ? linkRow('Link', `/p/${p.token}`) : null,
         codeRow(p.code),
       ])))
-      : el('p', { class: 'hint', text: 'No pros on the bench yet. Until there are, every report goes to a person at Serv instead of an offer.' }),
-    state.bench.length ? el('p', { class: 'small', text: 'A pro types only their code at the front door, or opens their link, to see the jobs owners approved for them. Send each one only to that pro.', style: 'margin-top:6px' }) : null,
+      : el('p', { class: 'hint', text: 'No pros on the bench yet. Until there are, every report comes to our team instead of turning into an offer.' }),
+    state.bench.length ? el('p', { class: 'small', text: 'Pros just enter their code at the front door, or open their link, to see the jobs owners approved for them. Send each one only to that pro.', style: 'margin-top:6px' }) : null,
   ]);
   return el('div', { class: 'grid two' }, [list, addProForm()]);
 }
@@ -201,11 +201,11 @@ function addProForm() {
   const form = el('form', { class: 'card' }, [
     el('h3', { text: 'Add a pro', style: 'margin-bottom:12px' }),
     field('Name', f.name),
-    field('Trade', f.trade, 'Serv offers the nearest pro of the trade a repair needs.'),
+    field('Trade', f.trade, 'We offer the closest pro in the trade a repair needs.'),
     field('License or insurance on file', f.licensed),
     field('Next opening (optional)', f.nextOpening),
-    field('Blocks away', f.blocksAway, 'Rough distance from the buildings Serv covers.'),
-    el('button', { class: 'btn primary block', type: 'submit', text: 'Add pro and make code' }),
+    field('Blocks away', f.blocksAway, 'Roughly how far they are from the buildings we cover.'),
+    el('button', { class: 'btn primary block', type: 'submit', text: 'Add pro and create code' }),
     error,
   ]);
   form.addEventListener('submit', async (e) => {
@@ -263,23 +263,23 @@ function applicantCard(a) {
     approve.addEventListener('click', () => { justApproved = a.id; act(`/api/staff/applications/${a.id}/approve`, { licensed: licensed.value }); });
     decline.addEventListener('click', () => act(`/api/staff/applications/${a.id}/decline`, {}));
     parts.push(
-      el('label', { class: 'field' }, [document.createTextNode('License or insurance Serv checked'), licensed, el('span', { class: 'help', text: 'Shown to owners with each offer. Check it before approving.' })]),
+      el('label', { class: 'field' }, [document.createTextNode('License or insurance we checked'), licensed, el('span', { class: 'help', text: 'Owners see this with each offer, so please check it before approving.' })]),
       el('div', { class: 'actions' }, [approve, decline]),
       error,
     );
   } else if (a.status === 'approved') {
     const pro = state.bench.find((p) => p.id === a.proId);
     if (pro) {
-      if (justApproved === a.id) parts.push(el('p', { class: 'notice', role: 'status', text: `${pro.name} is on the bench. Send them this code or link. Only to them.` }));
+      if (justApproved === a.id) parts.push(el('p', { class: 'notice', role: 'status', text: `${pro.name} is on the bench! Send them this code or link, and only to them.` }));
       parts.push(el('p', { class: 'section-title', text: 'Pro code and link', style: 'margin:12px 0 4px' }), codeRow(pro.code), linkRow('Link', `/p/${pro.token}`));
-    } else parts.push(el('p', { class: 'small', text: 'Approved. This pro is no longer on the bench.' }));
+    } else parts.push(el('p', { class: 'small', text: 'Approved, but this pro is no longer on the bench.' }));
   }
   return el('article', { class: `card applicant${a.status === 'new' ? '' : ' decided'}` }, parts);
 }
 
 function applicantsView() {
   const apps = state.applications ?? [];
-  if (!apps.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No applications yet' }), document.createTextNode('Pros who apply at /join appear here for review.')]);
+  if (!apps.length) return el('div', { class: 'card empty' }, [el('strong', { text: 'No applications yet' }), document.createTextNode('When pros apply at /join, they’ll show up here for you to review.')]);
   return el('div', { class: 'grid two' }, apps.map(applicantCard));
 }
 
@@ -293,7 +293,7 @@ function render() {
   }));
   const parts = [nav];
   if (state.hosted === false) parts.push(el('div', { class: 'demo', text: 'Running on this computer with made-up demo data.' }));
-  if (!state.aiReady) parts.push(el('p', { class: 'error', text: 'No AI key is set, so tenant reports will fail.' }));
+  if (!state.aiReady) parts.push(el('p', { class: 'error', text: 'No AI key is set yet, so tenant reports won’t go through.' }));
 
   if (tab === 'buildings') {
     parts.push(el('div', { class: 'grid two' }, [el('div', { class: 'grid' }, state.buildings.length ? state.buildings.map(buildingCard) : [el('div', { class: 'card empty' }, [el('strong', { text: 'No buildings yet' }), document.createTextNode('Add the first one with the form.')])]), addBuildingForm()]));
