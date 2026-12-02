@@ -6,6 +6,7 @@ let state = null;
 let tab = 'buildings';
 const KINDS = ['Two-family house', 'Three-family house', 'Four-family house', 'Other small building'];
 const NOTE_KINDS = [['shutoff', 'Shutoff'], ['equipment', 'Equipment'], ['fixture', 'Fixture'], ['access', 'Access'], ['note', 'Other']];
+const KIND_LABEL = { ...Object.fromEntries(NOTE_KINDS), note: 'Note', job: 'Past job' }; // the same words owners and pros see
 const DECISION = { approve: 'Approved', pick_myself: 'Owner will pick', decline: 'Not now' };
 
 const origin = location.origin;
@@ -76,15 +77,11 @@ function codeRow(code) {
 }
 
 function buildingCard(b) {
-  const noteText = el('input', { placeholder: 'For example: Main water shutoff is in the basement, red handle', maxLength: 500, required: true });
-  const noteKind = el('select', {}, NOTE_KINDS.map(([v, l]) => el('option', { value: v, text: l })));
+  const noteText = el('input', { placeholder: 'For example: Main water shutoff is in the basement, red handle', maxLength: 500, required: true, 'aria-label': 'New note for the building file' });
+  const noteKind = el('select', { 'aria-label': 'Kind of note' }, NOTE_KINDS.map(([v, l]) => el('option', { value: v, text: l })));
   const noteError = el('p', { class: 'error', hidden: true, role: 'alert' });
-  const noteForm = el('form', { class: 'row', style: 'margin-top:10px;flex-wrap:nowrap' }, [
-    el('div', { style: 'flex:0 0 120px' }, [noteKind]),
-    el('div', { style: 'flex:1;min-width:0' }, [noteText]),
-    el('button', { class: 'btn primary small', type: 'submit', text: 'Add', style: 'align-self:stretch' }),
-  ]);
-  for (const f of [noteKind, noteText]) Object.assign(f.style, { padding: '8px 10px', border: '1px solid #d8d2c4', borderRadius: '10px', width: '100%' });
+  // On a phone the note gets the full width and the kind and Add sit under it.
+  const noteForm = el('form', { class: 'note-form' }, [noteKind, noteText, el('button', { class: 'btn primary small', type: 'submit', text: 'Add' })]);
   noteForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -95,7 +92,7 @@ function buildingCard(b) {
     }
   });
 
-  return el('article', { class: 'card' }, [
+  return el('article', { class: 'card', id: `building-${b.id}` }, [
     el('div', { class: 'building-head' }, [
       el('div', {}, [el('h3', { text: b.address }), el('p', { class: 'small', text: `${b.kind} · ${b.ownerName}${b.ownerEmail ? ' · ' + b.ownerEmail : ''}` })]),
       b.openRequests ? el('span', { class: 'tag waiting', text: `${b.openRequests} waiting on owner` }) : null,
@@ -106,7 +103,7 @@ function buildingCard(b) {
     ...b.units.flatMap((u) => [linkRow(`Unit ${u.name}`, `/t/${u.token}`), codeRow(u.code)]),
     el('p', { class: 'small', text: 'Heads up: anyone with a link, or the street address plus a code, can act as that owner or tenant. Send each one only to the person it’s for. They sign in at the front door with the street address and their code.', style: 'margin-top:6px' }),
     el('p', { class: 'section-title', text: `Building file (${b.file.length})`, style: 'margin:16px 0 4px' }),
-    b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Nothing here yet. Add the shutoffs, equipment and access notes a pro will need.' }),
+    b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: KIND_LABEL[f.kind] ?? f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Nothing here yet. Add the shutoffs, equipment and access notes a pro will need.' }),
     noteForm,
     noteError,
   ]);
@@ -138,11 +135,16 @@ function addBuildingForm() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.hidden = true;
+    const before = new Set(state.buildings.map((b) => b.id));
     try {
       await post('/api/staff/buildings', {
         address: f.address.value, kind: f.kind.value, ownerName: f.ownerName.value, ownerEmail: f.ownerEmail.value,
         units: f.units.value.split(',').map((u) => u.trim()),
       });
+      // Show the new building, with its links and codes ready to copy. On a phone it is above the form, out of view.
+      const added = state.buildings.find((b) => !before.has(b.id));
+      const card = added && $(`building-${added.id}`);
+      if (card) { card.classList.add('flash'); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); announce(`Added ${added.address}. Its links and codes are ready to copy.`); }
     } catch (err) {
       error.textContent = err.message;
       error.hidden = false;
@@ -170,7 +172,10 @@ function messageForm(r, building) {
   const text = el('textarea', { rows: 2, maxLength: 1000, required: true, placeholder: 'Write a note to the tenant or owner about this report', 'aria-label': 'Message' });
   const send = el('button', { class: 'btn primary small', type: 'submit', text: 'Send' });
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
-  const form = el('form', { class: 'reply-form' }, [el('div', { class: 'reply-row' }, [to, text, send]), error]);
+  const form = el('form', { class: 'reply-form', hidden: true }, [el('div', { class: 'reply-row' }, [to, text, send]), error]);
+  // Folded away until someone wants to write, so a long list of reports stays easy to scan.
+  const open = el('button', { class: 'btn small write', type: 'button', text: 'Write a note' });
+  open.addEventListener('click', () => { open.hidden = true; form.hidden = false; text.focus(); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.hidden = true;
@@ -183,7 +188,7 @@ function messageForm(r, building) {
       send.disabled = false;
     }
   });
-  return form;
+  return el('div', {}, [open, form]);
 }
 
 function reportItem(r, building) {
@@ -211,7 +216,14 @@ function queue() {
     if (!groups.has(key)) groups.set(key, { building: state.buildings.find((b) => b.id === r.buildingId), address: r.address, reports: [] });
     groups.get(key).reports.push(r);
   }
-  return el('div', { class: 'grid' }, [...groups].map(([key, g]) => {
+  // Within a building, what still needs someone comes first; the rest stays newest first.
+  for (const g of groups.values()) g.reports.sort((a, b) => needsAction(b) - needsAction(a));
+  const forUs = state.requests.filter((r) => r.proposal.kind !== 'offer').length;
+  const onOwners = state.requests.filter((r) => r.proposal.kind === 'offer' && !r.decision).length;
+  const summary = el('p', { class: 'queue-summary', role: 'status' }, forUs || onOwners
+    ? [el('b', { text: `${forUs} for our team` }), document.createTextNode(` · ${onOwners} waiting on an owner. Buildings with something open start opened.`)]
+    : [el('b', { text: 'Nothing needs our team right now.' }), document.createTextNode(' Every report has an answer. Open a building to see its history.')]);
+  return el('div', { class: 'grid' }, [summary, ...[...groups].map(([key, g]) => {
     const open = g.reports.filter(needsAction).length;
     const waiting = g.reports.filter((r) => r.proposal.kind === 'offer' && !r.decision).length;
     const serv = open - waiting;
@@ -231,7 +243,7 @@ function queue() {
     details.open = groupOpen.has(key) ? groupOpen.get(key) : open > 0;
     details.addEventListener('toggle', () => groupOpen.set(key, details.open));
     return details;
-  }));
+  })]);
 }
 
 function benchView() {
@@ -310,7 +322,7 @@ function applicantCard(a) {
   ];
 
   if (a.status === 'new') {
-    const licensed = el('input', { maxLength: 120, autocomplete: 'off', value: a.license, placeholder: 'NYC master plumber on file' });
+    const licensed = el('input', { maxLength: 120, autocomplete: 'off', value: a.license, placeholder: 'For example: NYC master plumber on file' });
     const error = el('p', { class: 'error', role: 'alert', hidden: true });
     const approve = el('button', { class: 'btn primary', type: 'button', text: 'Approve and add to bench' });
     const decline = el('button', { class: 'btn', type: 'button', text: 'Decline' });
@@ -368,7 +380,7 @@ function render() {
 
   if (state.hosted === false) {
     const reset = el('button', { class: 'btn ghost small', type: 'button', text: 'Reset demo data' });
-    reset.addEventListener('click', () => post('/api/staff/reset', {}));
+    reset.addEventListener('click', () => { if (confirm('Reset the demo? This puts back the made-up demo data and erases everything added on this computer.')) post('/api/staff/reset', {}); });
     parts.push(reset);
   }
   const out = el('button', { class: 'btn ghost small', type: 'button', text: 'Sign out' });

@@ -9,7 +9,7 @@ let sending = false;
 function build() {
   $('bar').replaceChildren(header('Tenant'));
 
-  const message = el('textarea', { id: 'message', maxLength: 2000, required: true, placeholder: 'For example: the kitchen faucet keeps dripping, even when it’s turned all the way off. It started Friday.', rows: 4, name: 'message' });
+  const message = el('textarea', { id: 'message', maxLength: 2000, placeholder: 'For example: the kitchen faucet keeps dripping, even when it’s turned all the way off. It started Friday.', rows: 4, name: 'message' });
   const photoInput = el('input', { id: 'photo', type: 'file', accept: 'image/*' });
   const preview = el('img', { id: 'preview', alt: 'Photo to send', hidden: true });
   const photoLabel = document.createTextNode('Add a photo');
@@ -21,7 +21,7 @@ function build() {
 
   const chips = el('div', { class: 'chips' }, EXAMPLES.map((text) => {
     const chip = el('button', { class: 'chip', type: 'button', text, 'data-ph': 'example' });
-    chip.addEventListener('click', () => { message.value = text; message.focus(); });
+    chip.addEventListener('click', () => { message.value = text; showError(''); message.focus(); });
     return chip;
   }));
 
@@ -32,14 +32,14 @@ function build() {
     photoHint,
   ]);
 
-  const form = el('form', { id: 'report', class: 'card' }, [
+  const form = el('form', { id: 'report', class: 'card', noValidate: true }, [
     el('label', { class: 'field' }, [document.createTextNode('What’s wrong, and where?'), message]),
+    error, // right under the message box, so it shows next to what needs fixing
     el('p', { class: 'small', text: 'Or start with one of these:' }),
     chips,
     photo,
     send,
     wait,
-    error,
   ]);
 
   $('page').replaceChildren(
@@ -47,6 +47,8 @@ function build() {
       el('p', { class: 'eyebrow', text: `Unit ${state.unit} · ${state.building.address.split(',')[0]}` }),
       el('h1', { text: 'What needs fixing?' }),
       el('p', { text: 'Tell us like you’d tell a neighbor. We’ll take it from there and keep you posted right here.' }),
+      // Someone coming back mostly wants to see where things stand: a shortcut past the form.
+      el('p', { id: 'jump', hidden: true }, [el('a', { href: '#list', class: 'btn small', id: 'jump-link' })]),
     ]),
     el('div', { class: 'alert', role: 'note', text: 'Smell gas, see smoke or fire, or is someone hurt? Get out and call 911 first. Then let us know here.' }),
     form,
@@ -62,6 +64,7 @@ function build() {
     photoHint.hidden = Boolean(dataUrl);
     photoLabel.textContent = dataUrl ? 'Change photo' : 'Add a photo';
   };
+  message.addEventListener('input', () => { if (!$('error').hidden && message.value.trim()) showError(''); });
   removePhoto.addEventListener('click', () => { setPhoto(null); announce('Photo removed.'); });
   photoInput.addEventListener('change', async () => {
     const file = photoInput.files[0];
@@ -80,10 +83,14 @@ function build() {
     event.preventDefault();
     showError('');
     if (send.disabled) return;
+    if (!message.value.trim()) {
+      showError('Tell us what’s wrong first. A sentence or two is plenty, or tap one of the examples.');
+      return message.focus();
+    }
     send.disabled = true;
     sending = true;
     form.setAttribute('aria-busy', 'true');
-    send.textContent = 'Reading your report…';
+    send.replaceChildren(el('span', { class: 'spinner', 'aria-hidden': 'true' }), document.createTextNode('Reading your report…'));
     wait.hidden = false;
     wait.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     track('report_submitted', { has_photo: Boolean(photoDataUrl), length: message.value.length });
@@ -136,7 +143,10 @@ function timeline(code) {
 
 function renderList(highlightId) {
   const box = $('list');
-  if (!state.requests.length) return box.replaceChildren();
+  const n = state.requests.length;
+  $('jump').hidden = !n;
+  $('jump-link').textContent = `See your ${n === 1 ? 'report' : `${n} reports`} ↓`;
+  if (!n) return box.replaceChildren();
   box.replaceChildren(
     el('h2', { class: 'section-title', text: 'Your reports' }),
     ...state.requests.map((r) =>

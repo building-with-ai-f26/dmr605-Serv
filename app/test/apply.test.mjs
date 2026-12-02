@@ -132,7 +132,7 @@ test('staff: applicants are listed new first; approve puts the pro on the bench 
   assert.equal(res.status, 200);
   const state = await res.json();
   const pro = state.bench.find((p) => p.id === state.pro.id);
-  assert.deepEqual({ name: pro.name, trade: pro.trade, licensed: pro.licensed, blocksAway: pro.blocksAway, nextOpening: pro.nextOpening }, { name: 'Marisol Quintero', trade: 'plumbing', licensed: 'LMP 12345', blocksAway: 10, nextOpening: 'ask Serv' });
+  assert.deepEqual({ name: pro.name, trade: pro.trade, licensed: pro.licensed, blocksAway: pro.blocksAway, nextOpening: pro.nextOpening }, { name: 'Marisol Quintero', trade: 'plumbing', licensed: 'LMP 12345', blocksAway: 10, nextOpening: 'soon, at a time we’ll confirm' });
   assert.match(state.pro.code, CODE_SHAPE);
   assert.equal(state.pro.link, `/p/${pro.token}`);
   const codes = [...s.store.db.buildings.flatMap((b) => [b.ownerCode, ...b.units.map((u) => u.code)]), ...s.store.db.bench.map((p) => p.code)];
