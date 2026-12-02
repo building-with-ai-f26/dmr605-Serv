@@ -1,13 +1,15 @@
 /* Serv: one stylesheet for every page. Mobile first; wider screens add space, not new layouts.
-   Look: a Queens two-family house and the super's clipboard. Warm paper, deep stoop-railing green,
-   manila repair tags, and three type voices:
-   - Fraunces (display): a soft, old-style serif with optical sizes, warm like a hand-lettered shop sign.
-   - Instrument Sans (body and UI): plain, a little narrow, so long labels fit on a phone.
+   Look: a Queens block and the super's clipboard. Warm paper, deep stoop-railing green, manila repair tags,
+   Queens brick and a little sun yellow, drawn as flat, overlapping shapes (the art is in /art, original to Serv).
+   Three type voices:
+   - Bricolage Grotesque (display): a friendly grotesque with ink-trap quirks, confident like a hand-painted
+     storefront sign, and its name means building with whatever tools are at hand.
+   - Figtree (body and UI): clean and open, easy to read on a phone in a dim hallway.
    - IBM Plex Mono (codes, work-order times): the typewriter on the super's clipboard.
-   The fonts are served from /fonts (latin only, 110 KB in all, SIL Open Font License, see the OFL files there).
+   The fonts are served from /fonts (latin only, 98 KB in all, SIL Open Font License, see the OFL files there).
    Rename a font file when it changes: the server tells browsers to keep them for a year. */
-@font-face { font-family: "Fraunces"; src: url(/fonts/fraunces-v1.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans-v1.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Bricolage Grotesque"; src: url(/fonts/bricolage-grotesque-v1.woff2) format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Figtree"; src: url(/fonts/figtree-v1.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; src: url(/fonts/ibm-plex-mono-500-v1.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   color-scheme: light; /* the pages are light only, so a browser's dark mode never puts dark text on dark fields */
@@ -29,10 +31,12 @@
   --danger-soft: #fbe5e1;
   --ok: #17663f;
   --ok-soft: #dcf1e3;
+  --brick: #b9583a; /* art accents */
+  --sun: #f2b84b;
   --radius: 14px;
   --shadow: 0 1px 0 rgba(60, 44, 10, 0.06), 0 8px 24px -12px rgba(60, 44, 10, 0.18);
-  --font: "Instrument Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Charter, "Sitka Text", Cambria, Georgia, serif;
+  --font: "Figtree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --caps: 0.13em; /* letter-spacing for small capital labels */
 }
@@ -41,8 +45,9 @@
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.5; font-size: 16px; overflow-wrap: anywhere; font-kerning: normal; }
 h1, h2, h3, p { margin: 0; }
-h1, h3, .display { font-family: var(--display); font-weight: 600; letter-spacing: -0.012em; font-optical-sizing: auto; }
-h1 { text-wrap: balance; }
+h1, h3, .display { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-optical-sizing: auto; }
+h1 { text-wrap: balance; font-weight: 800; }
+h2, h3 { text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--brand); }
@@ -54,48 +59,53 @@ a { color: var(--brand); }
 
 /* ---- Page frame ---- */
 .bar { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+/* A strip of Queens rooflines hangs under the bar on every page. */
+.bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: url(/art/rooflines.svg) repeat-x 0 0 / auto 14px; opacity: .9; pointer-events: none; }
 .bar-in { max-width: 640px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .wide .bar-in, .wide .page { max-width: 1040px; }
-.logo { flex: none; display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 650; font-size: 24px; letter-spacing: -0.02em; min-height: 44px; color: var(--brand); text-decoration: none; }
-.logo-mark { width: 30px; height: 30px; border-radius: 8px; box-shadow: inset 0 -2px 0 var(--brand-ink); background: var(--brand); color: #fff; display: grid; place-items: center; }
+.logo { flex: none; display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 800; font-size: 25px; letter-spacing: -0.035em; min-height: 44px; color: var(--brand); text-decoration: none; }
+.logo-mark { width: 32px; height: 32px; border-radius: 10px 10px 10px 3px; box-shadow: inset 0 -2px 0 var(--brand-ink); background: var(--brand); color: #fff; display: grid; place-items: center; }
 .logo-mark svg { width: 20px; height: 20px; }
 .bar-note { font-size: 13px; line-height: 1.3; color: var(--muted); text-align: right; min-width: 0; }
-.page { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.page { max-width: 640px; margin: 0 auto; padding: 30px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .foot { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; font-size: 12.5px; line-height: 1.55; color: var(--muted); border-top: 1px dashed var(--line-strong); }
 .wide .foot { max-width: 1040px; }
 
 /* ---- Cards and text ---- */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
 .hero { padding: 6px 2px 2px; }
-.hero h1 { font-size: 34px; line-height: 1.06; letter-spacing: -0.025em; }
+.hero h1 { font-size: 38px; line-height: 1.03; letter-spacing: -0.03em; }
 .hero p:not(.eyebrow) { color: var(--muted); margin-top: 10px; font-size: 17px; line-height: 1.45; }
-.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: var(--caps); text-transform: uppercase; color: var(--brand); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: var(--caps); text-transform: uppercase; color: var(--brand); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.eyebrow::before { content: ""; flex: none; width: 18px; height: 4px; border-radius: 2px; background: var(--sun); }
 .section-title { font-family: var(--font); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: var(--caps); color: var(--muted); margin: 12px 2px -4px; display: flex; align-items: center; gap: 10px; }
 .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
 .count { background: var(--brand); color: #fff; border-radius: 999px; font-size: 12px; padding: 0 8px; letter-spacing: 0; line-height: 20px; font-variant-numeric: tabular-nums; }
 .hint { color: var(--muted); font-size: 14px; }
 .small { font-size: 13px; color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 28px 16px; }
-.empty strong { display: block; color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 4px; }
-.empty svg { display: block; margin: 0 auto 10px; color: var(--line-strong); }
+.empty strong { display: block; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: -0.02em; margin-bottom: 4px; }
+/* Empty states get a small drawing: a finished clipboard and a cup of coffee. */
+.empty:not([role="status"])::before { content: ""; display: block; width: 120px; height: 96px; margin: 0 auto 12px; background: url(/art/caught-up.svg) no-repeat center / contain; }
+.empty > svg { display: none; }
 
 /* ---- Facts row (a clipboard tally) ---- */
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .fact { padding: 12px 14px; border-left: 1px dashed var(--line-strong); }
 .fact:first-child { border-left: 0; }
-.fact b { display: block; font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
-.fact span { font-size: 12.5px; color: var(--muted); }
+.fact b { display: block; font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.fact span { display: block; font-size: 12.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
 
 /* ---- Buttons and fields ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-weight: 600; letter-spacing: 0.005em; text-decoration: none; text-align: center; box-shadow: 0 1px 0 var(--line-strong); font-variant-numeric: lining-nums tabular-nums; transition: background-color .12s, border-color .12s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-weight: 600; letter-spacing: 0.005em; text-decoration: none; text-align: center; box-shadow: 0 1px 0 var(--line-strong); font-variant-numeric: lining-nums tabular-nums; transition: background-color .12s, border-color .12s; }
 .btn:hover { border-color: var(--brand); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn.primary { background: var(--brand); border-color: var(--brand-ink); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 var(--brand-ink); }
 .btn.primary:hover { background: var(--brand-ink); }
 .btn.primary:active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 var(--brand-ink); }
 .btn.block { width: 100%; }
-.btn.big { min-height: 56px; font-size: 17px; letter-spacing: 0.01em; }
-.btn.small { min-height: 40px; padding: 0 12px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
+.btn.big { min-height: 56px; font-size: 17px; font-weight: 700; letter-spacing: 0.005em; }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 999px; white-space: nowrap; }
 .btn:disabled { opacity: 0.7; cursor: wait; transform: none; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
 .btn.link { background: none; border: 0; min-height: 48px; padding: 0 4px; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; box-shadow: none; }
@@ -143,7 +153,7 @@ form .btn + .error { margin-top: 12px; }
 .ask-head .small { white-space: nowrap; }
 .ask h3, .order h3 { font-size: 21px; line-height: 1.22; letter-spacing: -0.015em; }
 .price-row { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 14px 0 6px; }
-.price { display: inline-block; font-family: var(--display); font-size: 50px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.price { display: inline-block; font-family: var(--display); font-size: 52px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .price::first-letter { font-size: 0.56em; vertical-align: 0.62em; margin-right: 0.04em; font-weight: 500; }
 /* A rubber stamp on approved work orders. The words next to it say the same thing, so readers skip it. */
 .price-row:has(.stamp) { padding-right: 124px; min-height: 56px; }
@@ -154,7 +164,7 @@ form .btn + .error { margin-top: 12px; }
 .kv div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; font-size: 15px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
-.quote { border-left: 3px solid var(--tag); padding: 2px 0 2px 12px; color: #4d483f; font-size: 16px; line-height: 1.45; margin: 10px 0; font-family: var(--display); font-weight: 400; font-optical-sizing: auto; }
+.quote { border-left: 3px solid var(--tag); padding: 2px 0 2px 12px; color: #4d483f; font-size: 16px; line-height: 1.45; margin: 10px 0; font-style: italic; }
 .notes-box { background: var(--paper); border: 1px dashed var(--line-strong); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 12px 0; }
 .notes-box b { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: var(--caps); color: var(--muted); margin-bottom: 4px; }
 .notes-box ul { margin: 0; padding-left: 18px; }
@@ -189,19 +199,17 @@ details.card[open] > summary { margin-bottom: 12px; }
 .file-note .tag { align-self: start; justify-self: start; }
 
 /* ---- Front door ---- */
-.house { display: block; width: 100%; max-width: 360px; height: auto; color: var(--brand); margin: 0 0 14px; }
-.house .lit { fill: var(--tag); }
-.house .ground { stroke: var(--line-strong); stroke-dasharray: 1 7; }
-.steps-head { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: -0.012em; margin-bottom: 14px; padding: 0; }
+.house { display: block; width: calc(100% + 8px); max-width: 460px; height: auto; margin: -8px -4px 10px; }
+.steps-head { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 14px; padding: 0; }
 .step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .roles { display: grid; gap: 10px; }
 .role { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) 22px; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; background: var(--card); border: 1.5px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
 .role:hover { border-color: var(--brand); }
 .role input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.role-icon { width: 52px; height: 52px; border-radius: 12px; background: var(--tag); color: var(--tag-ink); display: grid; place-items: center; }
+.role-icon { width: 52px; height: 52px; border-radius: 16px 16px 16px 5px; background: var(--tag); color: var(--tag-ink); display: grid; place-items: center; }
 .role-icon svg { width: 28px; height: 28px; }
-.role-text strong { display: block; font-family: var(--display); font-weight: 600; font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; }
+.role-text strong { display: block; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; letter-spacing: -0.02em; }
 .role-text span { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
 .role-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); background: #fff; }
 .role:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
@@ -220,8 +228,12 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 #details { scroll-margin-top: 76px; }
 .stuck { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .wait-hint { margin-top: 8px; text-align: center; }
+/* How it works: three small cards, each with a drawing (a phone sending a message, a repair tag, one tap). */
 .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; counter-reset: how; }
-.how li { counter-increment: how; font-size: 13.5px; color: var(--muted); padding-top: 10px; border-top: 2px solid var(--brand); line-height: 1.35; }
+.how li { counter-increment: how; font-size: 13.5px; color: var(--muted); line-height: 1.35; background: var(--card) no-repeat 10px 10px / 60px 60px; border: 1px solid var(--line); border-radius: var(--radius); padding: 76px 12px 14px; }
+.how li:nth-child(1) { background-image: url(/art/how-1.svg); }
+.how li:nth-child(2) { background-image: url(/art/how-2.svg); }
+.how li:nth-child(3) { background-image: url(/art/how-3.svg); }
 .how li::before { content: "0" counter(how); display: block; font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.06em; color: var(--brand); margin-bottom: 2px; }
 .demo-codes code { white-space: nowrap; font-family: var(--mono); font-weight: 500; background: var(--tag); color: var(--tag-ink); padding: 1px 6px; border-radius: 6px; font-size: 13px; letter-spacing: 0.04em; }
 
@@ -283,11 +295,19 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 @media (min-width: 720px) {
   .page { padding-top: 32px; }
-  .hero h1 { font-size: 44px; }
+  .hero h1 { font-size: 48px; }
+  .how li { font-size: 14.5px; padding: 84px 16px 16px; background-size: 68px 68px; background-position: 12px 12px; }
   .actions { grid-template-columns: 1fr auto auto; }
   .grid.two { grid-template-columns: 1fr 1fr; align-items: start; }
-  .hero.front { display: grid; grid-template-columns: 1fr 300px; align-items: end; gap: 24px; }
-  .hero.front .house { order: 2; margin: 0; }
+  .hero.front { display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: center; gap: 20px; }
+  .hero.front .house { order: 2; margin: 0; width: 100%; }
+}
+/* On a wide screen the front-door hero steps out of the narrow column so the art and headline can breathe. */
+@media (min-width: 1000px) {
+  .hero.front { --w: min(980px, calc(100vw - 64px)); width: var(--w); margin: 8px calc((100% - var(--w)) / 2) 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  .hero.front h1 { font-size: 62px; }
+  .hero.front p:not(.eyebrow) { font-size: 19px; max-width: 30em; }
+  .hero.front .house { max-width: none; }
 }
 
 /* ---- Address suggestions on the front door ---- */
