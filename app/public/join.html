@@ -45,7 +45,8 @@
         <span class="help">Your NYC license number, if you have one.</span>
       </label>
       <label class="field">Neighborhoods you serve
-        <input id="neighborhoods" name="neighborhoods" autocomplete="off" maxlength="200" placeholder="The neighborhoods you know best, separated by commas" required />
+        <input id="neighborhoods" name="neighborhoods" autocomplete="off" maxlength="200" aria-describedby="hood-help" required />
+        <span class="help" id="hood-help">The neighborhoods you know best, separated by commas.</span>
       </label>
       <label class="field">Years of experience
         <input id="years" name="years" type="number" inputmode="numeric" min="0" max="70" step="1" required />

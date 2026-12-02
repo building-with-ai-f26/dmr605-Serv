@@ -15,7 +15,11 @@ function jobCard(job) {
       el('span', { class: 'small', text: `Reported ${when(job.createdAt)}` }),
     ]),
     el('h3', { text: job.label }),
-    el('p', { class: 'where', 'data-private': '' }, [document.createTextNode(`${String(job.address || '').split(',')[0]} · Unit ${job.unit}`)]),
+    el('p', { class: 'where', 'data-private': '' }, [
+      document.createTextNode(`${String(job.address || '').split(',')[0]} · Unit ${job.unit} `),
+      // Opens Google Maps only when the pro taps it. ph-no-capture keeps the address out of analytics.
+      job.address ? el('a', { class: 'btn small ph-no-capture', href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`, target: '_blank', rel: 'noopener noreferrer', text: 'Directions', style: 'margin-left:6px' }) : null,
+    ]),
     el('div', { class: 'price-row' }, [
       el('span', { class: 'price', text: money(job.priceUsd) }),
       el('span', { class: 'price-note', text: 'set price, okayed by the owner' }),
@@ -63,11 +67,32 @@ function render({ pro, jobs }) {
   $('page').replaceChildren(...parts);
 }
 
+// The page checks for newly approved jobs on its own: every 30 seconds while it is on screen, and when it comes back on screen.
+let last = '';
+async function refresh() {
+  if (document.hidden) return;
+  try {
+    const data = await api(`/api/pro/${linkToken()}`);
+    const now = JSON.stringify(data);
+    if (now === last) return;
+    const wasOpen = new Set([...document.querySelectorAll('article[id] details[open]')].map((d) => d.closest('article').id));
+    const first = !last;
+    last = now;
+    render(data);
+    wasOpen.forEach((id) => { const d = document.querySelector(`#${CSS.escape(id)} details`); if (d) d.open = true; });
+    if (!first) announce('There’s an update to your jobs.');
+  } catch { /* keep what is on screen; the next check tries again */ }
+}
+
 (async () => {
   try {
-    render(await api(`/api/pro/${linkToken()}`));
+    const data = await api(`/api/pro/${linkToken()}`);
+    last = JSON.stringify(data);
+    render(data);
   } catch {
     $('bar').replaceChildren(header());
-    showBadLink();
+    return showBadLink();
   }
+  setInterval(refresh, 30_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

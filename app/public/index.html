@@ -86,7 +86,7 @@
         </label>
         <label class="field">
           <span id="code-label">Code</span>
-          <input id="code" name="code" class="code-input" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="K7P-4QX" aria-describedby="code-help" />
+          <input id="code" name="code" class="code-input" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Looks like K7P-4QX" aria-describedby="code-help" />
           <span class="help" id="code-help"></span>
         </label>
         <label class="check"><input type="checkbox" id="remember" /> Remember me on this phone</label>
@@ -132,14 +132,18 @@
     function remember(link, label) { try { localStorage.setItem(KEY, JSON.stringify({ link, label })); } catch {} }
     function forget() { try { localStorage.removeItem(KEY); } catch {} }
 
-    const saved = remembered();
-    if (saved) {
+    let saved = remembered();
+    // Shows "Welcome back" for a phone that remembers someone. Runs again on Back, after "Remember me" was just checked.
+    function showWelcome() {
+      saved = remembered();
+      $('welcome').hidden = !saved;
+      if (!saved) return;
       $('continue').href = saved.link;
       $('continue-title').textContent = saved.link.startsWith('/p/') ? 'Go to your jobs' : 'Go to your building page';
       $('continue-label').textContent = saved.label;
       $('continue-label').hidden = !saved.label;
-      $('welcome').hidden = false;
     }
+    showWelcome();
     $('forget').addEventListener('click', () => {
       forget();
       $('welcome').hidden = true;
@@ -199,7 +203,8 @@
       if (proMode() === 'code') $('code').focus();
     }));
 
-    function restore() {
+    function restore(e) {
+      if (e && e.persisted) showWelcome();
       const checked = document.querySelector('input[name=role]:checked');
       if (checked) showRole(checked);
       // Back from a page that opened: the button may still say "Opening…".

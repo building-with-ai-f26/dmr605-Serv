@@ -30,13 +30,18 @@ $('note').addEventListener('input', () => {
 });
 
 function showError(text, field) {
-  $('error').textContent = text;
-  $('error').hidden = !text;
+  const error = $('error');
+  error.textContent = text;
+  error.hidden = !text;
   document.querySelectorAll('#apply [aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
   const box = field && $(field);
+  // The message sits right under the box that needs fixing, so it is on screen with it; otherwise under the button.
+  (box ? box.closest('.field, .check, fieldset') || box : $('send')).after(error);
   if (box) {
     box.setAttribute('aria-invalid', 'true');
+    box.setAttribute('aria-errormessage', 'error');
     box.focus();
+    box.scrollIntoView({ block: 'center' });
   }
 }
 

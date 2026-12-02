@@ -88,9 +88,16 @@ function offerCard(r) {
       el('p', { class: 'small', text: 'Next time you visit, you’ll find it under Recently handled.' }),
     );
   } else {
+    // "Yes" is one tap. "I'll pick the pro" and "Not now" can't be taken back here, so they ask for a second tap.
     const act = (label, choice, cls) => {
       const b = el('button', { class: `btn ${cls}`, type: 'button', text: label, 'data-ph': `owner-${choice}` });
-      b.addEventListener('click', () => decide(r, choice, b));
+      let armed = null;
+      b.addEventListener('click', () => {
+        if (choice === 'approve' || armed) { clearTimeout(armed); armed = null; b.textContent = label; return decide(r, choice, b); }
+        b.textContent = 'Tap again to confirm';
+        announce(`Tap ${label} again to confirm.`);
+        armed = setTimeout(() => { armed = null; b.textContent = label; }, 5000);
+      });
       return b;
     };
     card.append(el('div', { class: 'actions', role: 'group', 'aria-label': 'Your answer' }, [act(`Yes, approve ${money(item.priceUsd)}`, 'approve', 'primary big'), act('I’ll pick the pro', 'pick_myself', ''), act('Not now', 'decline', '')]));

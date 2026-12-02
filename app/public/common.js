@@ -44,7 +44,13 @@ window.linkToken = () => location.pathname.split('/')[2] || '';
 /** A page for a link that does not work. Says so without hinting whether the link ever existed. */
 window.showBadLink = function showBadLink(message = 'Sorry, this link isn’t working.') {
   document.querySelector('.page').replaceChildren(
-    el('div', { class: 'card empty' }, [el('strong', { text: message }), document.createTextNode('Ask your building owner, or us at Serv, to send you a fresh one.')]),
+    el('div', { class: 'card empty' }, [
+      el('strong', { text: message }),
+      document.createTextNode('Ask your building owner, or us at Serv, to send you a fresh one.'),
+      // A way forward: the front door takes the street address and a code instead of a link.
+      el('p', { class: 'small', style: 'margin-top:14px', text: 'Have your code? You can get in with it instead.' }),
+      el('a', { class: 'btn primary block', href: '/', style: 'margin-top:8px', text: 'Go to the front page' }),
+    ]),
   );
 };
 

@@ -250,7 +250,7 @@ export function addPro(db, input) {
   if (!TRADES.includes(input.trade)) throw new Error('Please pick a trade from the list.');
   const licensed = clean(input.licensed, 120);
   if (!licensed) throw new Error('Please note the license or insurance we have on file.');
-  const nextOpening = clean(input.nextOpening, 80) || 'ask Serv';
+  const nextOpening = clean(input.nextOpening, 80) || 'soon, at a time we’ll confirm';
   const raw = input.blocksAway;
   const blocks = raw === '' || raw === undefined || raw === null ? 10 : Number(raw);
   if (!Number.isFinite(blocks) || blocks < 0 || blocks > 500) throw new Error('Blocks away should be a number between 0 and 500.');
