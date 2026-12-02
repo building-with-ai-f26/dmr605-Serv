@@ -17,7 +17,7 @@
 | `app/pricelist.mjs` | The 20 set-price repairs. Prices are set here by hand, never by the model. |
 | `app/store.mjs` | Buildings (each with an owner link and code, one link and code per unit, and a file), the bench of pros (each with a code and a link), access codes and the address matcher, made-up demo data for laptops only, and the JSON file store. `migrate()` gives missing codes and links and saves once. |
 | `app/public/` | The pages: `tenant`, `owner`, `staff` (each `.html` plus `.js`), a small `index.html`, shared `style.css` and `common.js`, and `analytics.js` (PostHog loader that strips private links from every URL). |
-| `app/test/*.test.mjs` | Automated tests (`front-door.test.mjs` covers codes, addresses, `/api/enter` and the pro view; `apply.test.mjs` covers pro applications). They use a fake AI, so they need no key and no network. |
+| `app/test/*.test.mjs` | Automated tests (`front-door.test.mjs` covers codes, addresses, `/api/enter` and the pro view; `apply.test.mjs` covers pro applications; `staff-page.test.mjs` opens every staff tab in a small fake browser). They use a fake AI, so they need no key and no network. |
 | `app/data/db.json` | Created on first use. Ignored by Git. Delete it, or press "Reset demo", to start over. |
 | `docs/` | The public Product Page (GitHub Pages): PRD and build log, with the PostHog web snippet in the `<head>` of `index.html`. `prototype.html` is the Build 1 prototype of the earlier marketplace idea. |
 | `Dockerfile`, `DEPLOY.md` | How to put the app online: a paid AI key, a Supabase table for the data, and a daily cap on AI calls. Online, `app/store.mjs` keeps the same single document in Supabase instead of `db.json`. |

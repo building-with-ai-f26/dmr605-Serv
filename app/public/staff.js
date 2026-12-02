@@ -270,9 +270,6 @@ function addProForm() {
     nextOpening: el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'tomorrow, 9 to 11 am' }),
     blocksAway: el('input', { type: 'number', min: 0, max: 500, value: '10', inputMode: 'numeric' }),
   };
-  // Same NYC address suggestions as the front door; picking one moves on to the building type.
-  const addrList = el('ul', { id: 'staff-addr-list', class: 'addr-list', role: 'listbox', 'aria-label': 'NYC addresses', hidden: true });
-  addressSuggest(f.address, addrList, () => f.kind.focus());
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
   const field = (label, input, help) => el('label', { class: 'field' }, [document.createTextNode(label), input, help ? el('span', { class: 'help', text: help }) : null]);
   const form = el('form', { class: 'card' }, [
