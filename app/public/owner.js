@@ -67,11 +67,12 @@ const staffMessages = (r) => (r.messages ?? []).map((m) => el('div', { class: 'b
 /** The one-tap card: what is wrong, the price and the buttons first; the rest folded under "More about this job". */
 function offerCard(r) {
   const { item, pro } = r.proposal;
-  const notes = state.file.filter((f) => r.triage.fileEntryIds.includes(f.id));
+  const notes = state.file.filter((f) => (r.triage.fileEntryIds ?? []).includes(f.id));
   const card = el('article', { class: `card ask${r.decision ? ' done' : ''}`, id: `card-${r.id}` }, [
     orderStrip(r),
     el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
-    el('h3', { text: r.triage.summary, 'data-private': '' }),
+    el('h3', { text: r.proposal.summary || r.triage.summary, 'data-private': '' }),
+    r.proposal.by === 'staff' ? el('p', { class: 'small', text: 'Someone on our team looked at this and picked the fix and the pro.' }) : null,
     el('div', { class: 'price-row' }, [
       el('span', { class: 'price', text: money(item.priceUsd) }),
       el('span', { class: 'price-note', text: 'fixed price, no surprises' }),
