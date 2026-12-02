@@ -160,7 +160,7 @@ const needsAction = (r) => r.proposal.kind !== 'offer' || !r.decision;
 
 function reportOutcome(r) {
   const p = r.proposal;
-  if (p.kind === 'offer') return `${p.item.label} · ${money(p.item.priceUsd)} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}`;
+  if (p.kind === 'offer') return `${p.item.label} · ${money(p.item.priceUsd)} · ${p.pro.name} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}${p.by === 'staff' ? ' · sent by our team' : ''}`;
   return p.kind === 'emergency' ? 'Emergency: tenant was told to call 911' : 'Needs someone on our team';
 }
 
@@ -191,6 +191,87 @@ function messageForm(r, building) {
   return el('div', {}, [open, form]);
 }
 
+// ---- Send a pro: staff pick the repair, the price and the pro; the owner still says yes ----
+const tradeName = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const UNREAD_SUMMARY = 'Our team is taking a closer look at this one.';
+
+function offerForm(r) {
+  const current = r.proposal.kind === 'offer' ? r.proposal : null;
+  const startItem = current ? current.item.id : r.triage.priceItemId || '';
+  const trades = [...new Set(state.priceList.map((p) => p.trade))];
+  const repair = el('select', { required: true }, [
+    el('option', { value: '', text: 'Pick the repair' }),
+    ...trades.map((t) => {
+      const group = el('optgroup');
+      group.label = tradeName(t);
+      group.append(...state.priceList.filter((p) => p.trade === t).map((p) => el('option', { value: p.id, text: `${p.label} · ${money(p.priceUsd)}` })));
+      return group;
+    }),
+    el('option', { value: 'custom', text: 'Something else: set the price' }),
+  ]);
+  repair.value = startItem;
+  const customLabel = el('input', { maxLength: 120, autocomplete: 'off', placeholder: 'For example: Replace the kitchen sink faucet', value: current?.item.id === 'custom' ? current.item.label : '' });
+  const customPrice = el('input', { type: 'number', inputMode: 'numeric', min: 25, max: 5000, step: 1, placeholder: '200', value: current?.item.id === 'custom' ? String(current.item.priceUsd) : '' });
+  const field = (label, input, help) => el('label', { class: 'field' }, [document.createTextNode(label), input, help ? el('span', { class: 'help', text: help }) : null]);
+  const custom = el('div', { class: 'custom-repair' }, [
+    field('What’s the repair?', customLabel, 'The owner and the pro both read this.'),
+    field('Price in dollars', customPrice, 'A set price, the same as the price list. Whole dollars.'),
+  ]);
+
+  const pro = el('select', { required: true });
+  let proTouched = Boolean(current);
+  const tradeOf = () => (repair.value && repair.value !== 'custom' ? state.priceList.find((p) => p.id === repair.value)?.trade : r.triage.trade) || null;
+  // Pros in the repair's trade come first, closest first; the closest one is picked until staff choose someone.
+  function fillPros() {
+    const trade = tradeOf();
+    const keep = pro.value || current?.pro.id;
+    const sorted = [...state.bench].sort((a, b) => (b.trade === trade) - (a.trade === trade) || a.blocksAway - b.blocksAway);
+    pro.replaceChildren(el('option', { value: '', text: state.bench.length ? 'Pick a pro' : 'No pros on the bench yet' }),
+      ...sorted.map((p) => el('option', { value: p.id, text: `${p.name} · ${p.trade} · ${p.blocksAway} blocks · ${p.nextOpening}` })));
+    pro.value = proTouched && keep ? keep : sorted.find((p) => p.trade === trade)?.id || '';
+  }
+  pro.addEventListener('change', () => { proTouched = true; });
+  const showCustom = () => { custom.hidden = repair.value !== 'custom'; };
+  repair.addEventListener('change', () => { showCustom(); fillPros(); });
+  showCustom();
+  fillPros();
+
+  const summary = el('input', { maxLength: 160, autocomplete: 'off', value: current?.summary || (r.triage.summary === UNREAD_SUMMARY ? '' : r.triage.summary), placeholder: 'For example: Kitchen faucet in 2F drips' });
+  const send = el('button', { class: 'btn primary', type: 'submit', text: current ? 'Send the change to the owner' : 'Send to the owner for a yes' });
+  const cancel = el('button', { class: 'btn ghost', type: 'button', text: 'Cancel' });
+  const error = el('p', { class: 'error', role: 'alert', hidden: true });
+  const form = el('form', { class: 'offer-form', hidden: true }, [
+    field('Repair', repair),
+    custom,
+    field('Pro', pro, 'Pros in the repair’s trade are listed first, closest first.'),
+    field('Headline for the owner (optional)', summary, 'One line on what’s wrong. The owner sees it above the price.'),
+    el('div', { class: 'row' }, [send, cancel]),
+    error,
+  ]);
+  const open = el('button', { class: `btn small${current ? '' : ' primary'} write`, type: 'button', text: current ? 'Change the pro or repair' : 'Send a pro' });
+  open.addEventListener('click', () => { open.hidden = true; form.hidden = false; repair.focus(); });
+  cancel.addEventListener('click', () => { form.hidden = true; open.hidden = false; error.hidden = true; });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = true;
+    send.disabled = true;
+    const body = repair.value === 'custom'
+      ? { custom: { label: customLabel.value, priceUsd: Number(customPrice.value) }, proId: pro.value, summary: summary.value }
+      : { itemId: repair.value, proId: pro.value, summary: summary.value };
+    if (!repair.value) { error.textContent = 'Pick the repair first.'; error.hidden = false; send.disabled = false; return repair.focus(); }
+    if (!pro.value) { error.textContent = 'Pick a pro.'; error.hidden = false; send.disabled = false; return pro.focus(); }
+    try {
+      await post(`/api/staff/requests/${r.id}/offer`, body);
+      announce('Sent. The owner will see it on their page.');
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+      send.disabled = false;
+    }
+  });
+  return el('div', {}, [open, form]);
+}
+
 function reportItem(r, building) {
   const messages = r.messages ?? [];
   return el('li', { class: 'report' }, [
@@ -199,11 +280,16 @@ function reportItem(r, building) {
       el('span', { class: 'when', text: when(r.at) }),
     ]),
     el('p', { class: 'msg', text: `“${r.message}”` }),
+    r.triage.summary && r.triage.summary !== UNREAD_SUMMARY ? el('p', { class: 'small', text: `Serv read it as: ${r.triage.summary}` }) : null,
     el('p', { class: 'small', text: reportOutcome(r) }),
     messages.length ? el('div', { class: 'thread' }, messages.map((m) =>
       el('div', { class: 'bubble serv' }, [el('b', { text: `${m.to === 'tenant' ? `To tenant · Unit ${r.unit}` : 'To owner'} · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })]),
     )) : null,
-    messageForm(r, building),
+    el('div', { class: 'report-actions' }, [
+      // Emergencies never get a price, and once the owner answers the offer is settled.
+      r.proposal.kind !== 'emergency' && !r.decision ? offerForm(r) : null,
+      messageForm(r, building),
+    ]),
   ]);
 }
 
@@ -217,7 +303,9 @@ function queue() {
     groups.get(key).reports.push(r);
   }
   // Within a building, what still needs someone comes first; the rest stays newest first.
-  for (const g of groups.values()) g.reports.sort((a, b) => needsAction(b) - needsAction(a));
+  // Reports only our team can move come first, then offers waiting on the owner.
+  const rank = (r) => (r.proposal.kind !== 'offer' ? 2 : r.decision ? 0 : 1);
+  for (const g of groups.values()) g.reports.sort((a, b) => rank(b) - rank(a));
   const forUs = state.requests.filter((r) => r.proposal.kind !== 'offer').length;
   const onOwners = state.requests.filter((r) => r.proposal.kind === 'offer' && !r.decision).length;
   const summary = el('p', { class: 'queue-summary', role: 'status' }, forUs || onOwners

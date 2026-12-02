@@ -10,7 +10,7 @@ import { PRICE_LIST, TRADES } from './pricelist.mjs';
 import { createStore, openStore, addBuilding, addFileNote, addStaffMessage, addPro, addApplication, approveApplication, declineApplication, findOwner, findTenant, findPro, normalizeCode, addressMatches, streetLine } from './store.mjs';
 import { triage, TriageError } from './triage.mjs';
 import { FALLBACK_REPLY, guardReply, withoutPrices } from './replycheck.mjs';
-import { propose, decide, DECISIONS } from './dispatch.mjs';
+import { propose, decide, staffOffer, DECISIONS } from './dispatch.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -147,7 +147,7 @@ const messagesTo = (r, to) => (r.messages ?? []).filter((m) => m.to === to).map(
 
 /** The owner sees the whole card, but only for their own building, and only staff messages sent to the owner. */
 function ownerRequest(r) {
-  const { ai, messages, ...rest } = r;
+  const { ai, messages, proposalHistory, ...rest } = r;
   return { ...rest, messages: messagesTo(r, 'owner') };
 }
 
@@ -480,6 +480,20 @@ export function createApp(config, deps = {}) {
         }
         await store.save();
         return sendJson(res, 201, staffState());
+      }
+      // Send a pro: a person at Serv makes (or changes) the offer the owner approves.
+      const offer = sub.match(/^requests\/([a-z0-9-]+)\/offer$/);
+      if (req.method === 'POST' && offer) {
+        const request = store.db.requests.find((r) => r.id === offer[1]);
+        if (!request) return sendJson(res, 404, { error: 'We couldn’t find that report.' });
+        try {
+          staffOffer(request, store.db.bench, await readJson(req));
+        } catch (err) {
+          if (err.status) throw err;
+          return sendJson(res, 400, { error: err.message });
+        }
+        await store.save();
+        return sendJson(res, 200, staffState());
       }
       if (req.method === 'POST' && sub === 'pros') {
         try {
