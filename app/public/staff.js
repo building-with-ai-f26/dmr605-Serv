@@ -161,7 +161,9 @@ const needsAction = (r) => r.proposal.kind !== 'offer' || !r.decision;
 function reportOutcome(r) {
   const p = r.proposal;
   if (p.kind === 'offer') return `${p.item.label} · ${money(p.item.priceUsd)} · ${p.pro.name} · ${r.decision ? DECISION[r.decision.choice] : 'waiting on owner'}${p.by === 'staff' ? ' · sent by our team' : ''}`;
-  return p.kind === 'emergency' ? 'Emergency: tenant was told to call 911' : 'Needs someone on our team';
+  if (p.kind === 'emergency') return 'Emergency: tenant was told to call 911';
+  if (r.triage.questions?.length && !r.answer && !(r.messages ?? []).some((m) => m.to === 'tenant')) return `Serv asked the tenant: ${r.triage.questions.join(' ')} Waiting on their answer, or step in below.`;
+  return 'Needs someone on our team';
 }
 
 function messageForm(r, building) {
@@ -280,6 +282,7 @@ function reportItem(r, building) {
       el('span', { class: 'when', text: when(r.at) }),
     ]),
     el('p', { class: 'msg', text: `“${r.message}”` }),
+    r.answer ? el('p', { class: 'msg', text: `Serv asked: ${(r.firstTriage?.questions ?? []).join(' ')} They answered: “${r.answer.text}”` }) : null,
     r.triage.summary && r.triage.summary !== UNREAD_SUMMARY ? el('p', { class: 'small', text: `Serv read it as: ${r.triage.summary}` }) : null,
     el('p', { class: 'small', text: reportOutcome(r) }),
     messages.length ? el('div', { class: 'thread' }, messages.map((m) =>

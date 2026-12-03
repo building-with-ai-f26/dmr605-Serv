@@ -26,6 +26,7 @@ function jobCard(job) {
       el('span', { class: 'stamp', 'aria-hidden': 'true', text: 'Approved' }),
     ]),
     job.message ? el('p', { class: 'quote', 'data-private': '', text: `“${job.message}”` }) : null,
+    job.answer ? el('p', { class: 'quote', 'data-private': '', text: `Asked for more, they said: “${job.answer}”` }) : null,
     el('p', { class: 'small', text: 'In the tenant’s own words.' }),
     el('details', {}, [
       el('summary', { text: `Before you go in (${file.length})` }),
