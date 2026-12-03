@@ -129,17 +129,21 @@ const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
 
 // ---- What each kind of visitor may see ----
 
+/** Serv asked the tenant something and they haven't answered yet (nor has staff stepped in). */
+const canAnswer = (r) => r.proposal.kind === 'needs_person' && (r.triage.questions?.length ?? 0) > 0 && !r.answer && !(r.messages ?? []).some((m) => m.to === 'tenant');
+
 /** The tenant sees what Serv said and where things stand. Never a price, a note from the file, or another unit. */
 function tenantRequest(r) {
   let status;
   const d = r.decision;
   if (r.proposal.kind === 'emergency') status = { code: 'emergency', label: 'Emergency', detail: 'Please call 911 right away, then let your building owner know.' };
+  else if (canAnswer(r)) status = { code: 'asked', label: 'We have a question for you', detail: 'Answer it right under Serv’s message and we’ll take it from there. Our team can see your report too.' };
   else if (r.proposal.kind === 'needs_person') status = { code: 'person', label: 'We’re on it', detail: 'This one needs a human look, so someone on our team is reading it now. This page updates on its own.' };
   else if (!d) status = { code: 'waiting', label: 'Waiting on your owner', detail: 'We’ve sent your owner the fix and the price to approve. This page updates on its own.' };
   else if (d.choice === 'approve') status = { code: 'approved', label: 'Approved, help is on the way', detail: `${r.proposal.pro.name} is coming: ${r.proposal.pro.nextOpening}.` };
   else if (d.choice === 'pick_myself') status = { code: 'owner', label: 'Your owner is arranging it', detail: 'Your building owner is choosing who comes to fix it.' };
   else status = { code: 'later', label: 'On hold for now', detail: 'Your owner isn’t scheduling this right now. If it gets worse, send a new report and we’ll take another look.' };
-  return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, reply: r.triage.tenantReply, urgency: r.triage.urgency, status, messages: messagesTo(r, 'tenant') };
+  return { id: r.id, at: r.at, message: r.message, hasPhoto: r.hasPhoto, firstReply: r.firstTriage?.tenantReply, answer: r.answer?.text, reply: r.triage.tenantReply, urgency: r.triage.urgency, status, messages: messagesTo(r, 'tenant') };
 }
 
 /** Staff messages on a report meant for one side. The tenant never sees what staff told the owner, and the other way round. */
@@ -198,6 +202,7 @@ export function createApp(config, deps = {}) {
           priceUsd: r.proposal.item.priceUsd,
           urgency: r.triage.urgency,
           message: r.message,
+          answer: r.answer?.text,
           summary: r.triage.summary,
           // What other pros were paid is not this pro's business.
           file: withoutPrices(b?.file ?? []).map(({ kind, text }) => ({ kind, text })),
@@ -305,6 +310,47 @@ export function createApp(config, deps = {}) {
   /** The triage for a report the AI never read: no match, treated as urgent, a person reads it. */
   const unreadTriage = (why) => ({ summary: 'Our team is taking a closer look at this one.', unreadReason: why, urgency: 'urgent', trade: null, priceItemId: null, confidence: 0, questions: [], fileEntryIds: [], tenantReply: FALLBACK_REPLY });
 
+  /**
+   * The AI call for a report, with the daily allowance counted. A report is never thrown away: if the AI cannot be
+   * asked (the day's allowance is used up) or fails, it goes to a person at Serv and the tenant gets a plain acknowledgement.
+   */
+  async function readReport({ building, unit, message, photo = null, answer = null }) {
+    const today = new Date().toISOString().slice(0, 10);
+    const used = store.db.aiCalls?.day === today ? store.db.aiCalls.count : 0;
+    if (config.aiDailyLimit > 0 && used >= config.aiDailyLimit) return { checked: unreadTriage('the daily AI limit was reached'), ai: null };
+    store.db.aiCalls = { day: today, count: used + 1 };
+    try {
+      const { ai, ...checked } = await triage({ unit: unit.name, message, photoDataUrl: photo, building: triageBuilding(building), file: withoutPrices(building.file), answer }, config, deps);
+      checked.tenantReply = guardReply(checked.tenantReply, building.file);
+      return { checked, ai };
+    } catch (err) {
+      if (!(err instanceof TriageError)) throw err;
+      console.error(`AI call failed (${err.code}): ${err.message}`); // for staff, never for the tenant
+      return { checked: unreadTriage('the AI call failed'), ai: { failed: err.code, error: err.message } };
+    }
+  }
+
+  // Serv asked the tenant a question about a report: they answer once, right under it, and Serv reads the report again.
+  // One answer per report, so a report costs at most two AI calls.
+  async function answerReport(found, id, body) {
+    const { building, unit } = found;
+    const r = store.db.requests.find((x) => x.id === id && x.buildingId === building.id && x.unit === unit.name);
+    if (!r) return [404, { error: 'Sorry, we couldn’t find that report.' }];
+    if (!canAnswer(r)) return [409, { error: 'This report has moved on, so there’s nothing to answer. If something changed, send a new report.', code: 'not_asking' }];
+    const text = typeof body.answer === 'string' ? body.answer.trim() : '';
+    if (text.length < 1) return [400, { error: 'Type your answer first. A few words is plenty.' }];
+    if (text.length > 1000) return [400, { error: 'That’s a long one! Please keep it under 1,000 characters.' }];
+    const answer = { questions: r.triage.questions, text };
+    r.answer = { text, at: new Date().toISOString() }; // saved before the AI call, so a second tap can't ask twice
+    const { checked, ai } = await readReport({ building, unit, message: r.message, answer });
+    r.firstTriage = r.triage;
+    r.triage = checked;
+    r.proposal = propose(checked, store.db.bench);
+    r.ai = ai;
+    await store.save();
+    return [200, { request: tenantRequest(r), state: tenantState(found) }];
+  }
+
   // The one user action: a tenant reports a problem and Serv works out what to do.
   async function report(found, body) {
     const { building, unit } = found;
@@ -323,25 +369,7 @@ export function createApp(config, deps = {}) {
     }
     unitTries.set(unit.token, { day: today, count: Math.max(saved, started) + 1 });
 
-    // A report is never thrown away. If the AI cannot be asked (the day's allowance is used up) or fails,
-    // the report is still saved and goes to a person at Serv, and the tenant gets a plain acknowledgement.
-    const used = store.db.aiCalls?.day === today ? store.db.aiCalls.count : 0;
-    let checked;
-    let ai = null;
-    if (config.aiDailyLimit > 0 && used >= config.aiDailyLimit) {
-      checked = unreadTriage('the daily AI limit was reached');
-    } else {
-      store.db.aiCalls = { day: today, count: used + 1 };
-      try {
-        ({ ai, ...checked } = await triage({ unit: unit.name, message, photoDataUrl: photo, building: triageBuilding(building), file: withoutPrices(building.file) }, config, deps));
-        checked.tenantReply = guardReply(checked.tenantReply, building.file);
-      } catch (err) {
-        if (!(err instanceof TriageError)) throw err;
-        console.error(`AI call failed (${err.code}): ${err.message}`); // for staff, never for the tenant
-        checked = unreadTriage('the AI call failed');
-        ai = { failed: err.code, error: err.message };
-      }
-    }
+    const { checked, ai } = await readReport({ building, unit, message, photo });
     const request = {
       id: crypto.randomUUID().slice(0, 8),
       buildingId: building.id,
@@ -392,6 +420,10 @@ export function createApp(config, deps = {}) {
       if (req.method === 'GET' && !rest.length) return sendJson(res, 200, tenantState(found));
       if (req.method === 'POST' && rest.join('/') === 'requests') {
         const [status, body] = await report(found, await readJson(req));
+        return sendJson(res, status, body);
+      }
+      if (req.method === 'POST' && rest.length === 3 && rest[0] === 'requests' && rest[2] === 'answer') {
+        const [status, body] = await answerReport(found, rest[1], await readJson(req));
         return sendJson(res, status, body);
       }
     }

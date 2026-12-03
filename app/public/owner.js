@@ -107,6 +107,7 @@ function offerCard(r) {
   card.append(el('details', { class: 'more', 'data-key': `more-${r.id}` }, [
     el('summary', { text: 'More about this repair' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
+    r.answer ? el('p', { class: 'quote', text: `Asked for more, they said: “${r.answer.text}”`, 'data-private': '' }) : null,
     el('dl', { class: 'kv' }, [
       el('div', {}, [el('dt', { text: 'Who’s coming' }), el('dd', { text: `${pro.name} · ${pro.licensed}` })]),
       el('div', {}, [el('dt', { text: 'When' }), el('dd', { text: pro.nextOpening })]),
@@ -126,6 +127,7 @@ function otherCard(r) {
     el('div', { class: 'ask-head' }, [el('span', { class: `tag ${r.triage.urgency}`, text: URGENCY[r.triage.urgency] })]),
     el('h3', { text: r.triage.summary, 'data-private': '' }),
     el('p', { class: 'quote', text: `“${r.message}”`, 'data-private': '' }),
+    r.answer ? el('p', { class: 'quote', text: `Asked for more, they said: “${r.answer.text}”`, 'data-private': '' }) : null,
     el('p', { class: 'state-line', text: emergency ? 'This is an emergency. We told your tenant to get out and call 911. Nothing has been priced or scheduled.' : 'This one isn’t on our set price list, so someone on our team is handling it personally and will be in touch.' }),
     ...staffMessages(r),
   ]);

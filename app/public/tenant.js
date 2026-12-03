@@ -130,6 +130,7 @@ const STEPS = {
   owner: [['You told us', 'done'], ['We checked it', 'done'], ['Owner said OK', 'done'], ['Owner is picking a pro', 'now']],
   later: [['You told us', 'done'], ['We checked it', 'done'], ['Owner said not now', 'stop'], ['Pro is booked', '']],
   person: [['You told us', 'done'], ['Our team is on it', 'now'], ['Owner’s OK', ''], ['Pro is booked', '']],
+  asked: [['You told us', 'done'], ['Your answer', 'now'], ['Owner’s OK', ''], ['Pro is booked', '']],
 };
 const SAY = { done: 'done', now: 'in progress', stop: 'stopped', '': 'not yet' };
 
@@ -141,11 +142,65 @@ function timeline(code) {
   ));
 }
 
+// Serv asked a question about this report: the tenant answers once, right here, and Serv reads the report again.
+function answerForm(r) {
+  const box = el('textarea', { id: `answer-${r.id}`, class: 'answer-box', maxLength: 1000, rows: 2, name: 'answer', 'data-private': '' });
+  const error = el('p', { class: 'error', role: 'alert', hidden: true });
+  const send = el('button', { class: 'btn primary block', type: 'submit', text: 'Send my answer', 'data-ph': 'send-answer' });
+  const form = el('form', { class: 'answer', noValidate: true }, [
+    el('label', { class: 'field' }, [document.createTextNode('Your answer'), box]),
+    error,
+    send,
+  ]);
+  box.addEventListener('input', () => { if (!error.hidden && box.value.trim()) error.hidden = true; });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (send.disabled) return;
+    if (!box.value.trim()) {
+      error.textContent = 'Type your answer first. A few words is plenty.';
+      error.hidden = false;
+      return box.focus();
+    }
+    send.disabled = true;
+    sending = true;
+    form.setAttribute('aria-busy', 'true');
+    send.replaceChildren(el('span', { class: 'spinner', 'aria-hidden': 'true' }), document.createTextNode('Reading your answer…'));
+    track('answer_submitted', { length: box.value.length });
+    try {
+      const data = await api(`/api/tenant/${linkToken()}/requests/${r.id}/answer`, { answer: box.value });
+      state = data.state;
+      track('answer_triaged', { urgency: data.request.urgency, status: data.request.status.code });
+      renderList(data.request.id);
+      announce(`Thanks. ${data.request.status.label}. ${data.request.status.detail}`);
+      $(data.request.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+      track('answer_failed', { code: err.code || 'error' });
+      send.disabled = false;
+      form.removeAttribute('aria-busy');
+      send.textContent = 'Send my answer';
+    } finally {
+      sending = false;
+    }
+  });
+  return form;
+}
+
 function renderList(highlightId) {
   const box = $('list');
   const n = state.requests.length;
+  // Someone coming back mostly wants to see where things stand, and a question from Serv comes first.
+  const asked = state.requests.find((r) => r.status.code === 'asked');
   $('jump').hidden = !n;
-  $('jump-link').textContent = `See your ${n === 1 ? 'report' : `${n} reports`} ↓`;
+  $('jump-link').textContent = asked ? 'Serv has a question for you ↓' : `See your ${n === 1 ? 'report' : `${n} reports`} ↓`;
+  $('jump-link').href = asked ? `#answer-${asked.id}` : '#list';
+  $('jump-link').onclick = asked ? (event) => {
+    event.preventDefault();
+    const target = $(`answer-${asked.id}`);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target?.focus({ preventScroll: true });
+  } : null;
   if (!n) return box.replaceChildren();
   box.replaceChildren(
     el('h2', { class: 'section-title', text: 'Your reports' }),
@@ -156,7 +211,10 @@ function renderList(highlightId) {
           el('span', { class: 'no', text: when(r.at) }),
         ]),
         el('div', { class: 'bubble', 'data-private': '' }, [el('b', { text: r.hasPhoto ? 'You · photo attached' : 'You' }), document.createTextNode(r.message)]),
+        r.firstReply ? el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: 'Serv' }), document.createTextNode(r.firstReply)]) : null,
+        r.answer ? el('div', { class: 'bubble', 'data-private': '' }, [el('b', { text: 'Your answer' }), document.createTextNode(r.answer)]) : null,
         r.reply ? el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: 'Serv' }), document.createTextNode(r.reply)]) : null,
+        r.status.code === 'asked' ? answerForm(r) : null,
         timeline(r.status.code),
         el('div', { class: `status ${r.status.code}` },[el('b', { text: r.status.label }), document.createTextNode(r.status.detail)]),
         ...(r.messages ?? []).map((m) => el('div', { class: 'bubble serv', 'data-private': '' }, [el('b', { text: `A note from our team · ${when(m.at)}` }), el('span', { class: 'pre', text: m.text })])),
