@@ -56,6 +56,8 @@ export function readConfig(env = process.env) {
     staffPassword: env.STAFF_PASSWORD || '',
     // Most reports one unit may send in a day. 0 means no limit.
     reportsPerUnitPerDay: env.REPORTS_PER_UNIT_PER_DAY ? Math.max(0, Number(env.REPORTS_PER_UNIT_PER_DAY) || 0) : 5,
+    // Most reports one phone may send to a unit that staff opened to a room (a live talk). 0 means no limit.
+    roomReportsPerPhone: env.ROOM_REPORTS_PER_PHONE ? Math.max(0, Number(env.ROOM_REPORTS_PER_PHONE) || 0) : 2,
     // The most AI calls allowed in one day (UTC). 0 means no limit. A hosted app gets 200 unless told otherwise.
     // The Git commit being run. Render sets RENDER_GIT_COMMIT on every deploy; shown short on /healthz and in the start-up log.
     // One log line per API call. On by default online (the host keeps the logs), off on a laptop; LOG_REQUESTS=1 or 0 overrides.
@@ -131,6 +133,19 @@ function cookieOf(req, name) {
 
 const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
 
+// ---- A unit opened to a room: one real unit link, shown as a QR code in a talk, that a whole audience reports on ----
+// Staff open it for a few hours. While it is open the unit takes many more reports, each phone may send only a few,
+// and each phone sees only its own reports. Phones are told apart by a random cookie, never by their IP address:
+// a room on one wifi network shares one address.
+
+const PHONE_COOKIE = 'serv_phone';
+const ROOM_HOURS = 12;
+const ROOM_MAX_REPORTS = 300;
+/** True while staff have this unit open to a room. */
+export const roomOpen = (unit, now = Date.now()) => Boolean(unit.room && Date.parse(unit.room.until) > now);
+/** What is kept about a phone on its reports: a hash of its cookie, so the saved data cannot be turned back into one. */
+const phoneMark = (id) => crypto.createHash('sha256').update(`serv-phone:${id}`).digest('base64url').slice(0, 16);
+
 // ---- What each kind of visitor may see ----
 
 /** Serv asked the tenant something and they haven't answered yet (nor has staff stepped in). */
@@ -155,7 +170,7 @@ const messagesTo = (r, to) => (r.messages ?? []).filter((m) => m.to === to).map(
 
 /** The owner sees the whole card, but only for their own building, and only staff messages sent to the owner. */
 function ownerRequest(r) {
-  const { ai, messages, proposalHistory, ...rest } = r;
+  const { ai, messages, proposalHistory, phone, ...rest } = r;
   return { ...rest, messages: messagesTo(r, 'owner') };
 }
 
@@ -182,11 +197,17 @@ export function createApp(config, deps = {}) {
     };
   }
 
-  function tenantState({ building, unit }) {
+  /** In a room, a phone sees only its own reports: the audience shares the link, not each other's words. */
+  const seenBy = ({ unit }, phone) => (r) => !roomOpen(unit) || r.phone === phone;
+
+  function tenantState(found, phone = null) {
+    const { building, unit } = found;
+    const room = roomOpen(unit);
     return {
       building: { address: building.address, kind: building.kind },
       unit: unit.name,
-      requests: store.db.requests.filter((r) => r.buildingId === building.id && r.unit === unit.name).map(tenantRequest).reverse(),
+      ...(room && { room: { perPhone: config.roomReportsPerPhone } }),
+      requests: store.db.requests.filter((r) => r.buildingId === building.id && r.unit === unit.name).filter(seenBy(found, phone)).map(tenantRequest).reverse(),
     };
   }
 
@@ -311,6 +332,8 @@ export function createApp(config, deps = {}) {
 
   // Reports started per unit link today, kept in memory (see report()). A restart forgets it; the saved count still holds.
   const unitTries = new Map();
+  // Reports started in a room, per unit and opening: { all, phones: Map(phone mark -> count) }. Same idea as unitTries.
+  const roomTries = new Map();
   /** The triage for a report the AI never read: no match, treated as urgent, a person reads it. */
   const unreadTriage = (why) => ({ summary: 'Our team is taking a closer look at this one.', unreadReason: why, urgency: 'urgent', trade: null, priceItemId: null, confidence: 0, questions: [], fileEntryIds: [], tenantReply: FALLBACK_REPLY });
 
@@ -336,9 +359,9 @@ export function createApp(config, deps = {}) {
 
   // Serv asked the tenant a question about a report: they answer once, right under it, and Serv reads the report again.
   // One answer per report, so a report costs at most two AI calls.
-  async function answerReport(found, id, body) {
+  async function answerReport(found, id, body, phone = null) {
     const { building, unit } = found;
-    const r = store.db.requests.find((x) => x.id === id && x.buildingId === building.id && x.unit === unit.name);
+    const r = store.db.requests.find((x) => x.id === id && x.buildingId === building.id && x.unit === unit.name && seenBy(found, phone)(x));
     if (!r) return [404, { error: 'Sorry, we couldn’t find that report.' }];
     if (!canAnswer(r)) return [409, { error: 'This report has moved on, so there’s nothing to answer. If something changed, send a new report.', code: 'not_asking' }];
     const text = typeof body.answer === 'string' ? body.answer.trim() : '';
@@ -352,11 +375,11 @@ export function createApp(config, deps = {}) {
     r.proposal = propose(checked, store.db.bench);
     r.ai = ai;
     await store.save();
-    return [200, { request: tenantRequest(r), state: tenantState(found) }];
+    return [200, { request: tenantRequest(r), state: tenantState(found, phone) }];
   }
 
   // The one user action: a tenant reports a problem and Serv works out what to do.
-  async function report(found, body) {
+  async function report(found, body, phone = null) {
     const { building, unit } = found;
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     const photo = typeof body.photoDataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(body.photoDataUrl) ? body.photoDataUrl : null;
@@ -365,13 +388,35 @@ export function createApp(config, deps = {}) {
 
     // Stops one phone, or one prankster holding a link, from running up the AI bill. Counted here, before the AI
     // call starts, so thirty requests sent at once cannot all slip under the limit.
-    const today = new Date().toISOString().slice(0, 10);
-    const saved = store.db.requests.filter((r) => r.buildingId === building.id && r.unit === unit.name && r.at.slice(0, 10) === today).length;
-    const started = unitTries.get(unit.token)?.day === today ? unitTries.get(unit.token).count : 0;
-    if (reportsPerUnitPerDay > 0 && Math.max(saved, started) >= reportsPerUnitPerDay) {
-      return [429, { error: 'You’ve sent a few reports today, and we’re working on them. If something is urgent, please call your building owner.', code: 'unit_limit' }];
+    const room = roomOpen(unit);
+    if (room) {
+      // In a room the unit's own ceiling is the one staff set, counted since they opened it, and each phone gets a few.
+      const since = unit.room.openedAt;
+      const mine = (r) => r.buildingId === building.id && r.unit === unit.name && r.at >= since;
+      const savedAll = store.db.requests.filter(mine).length;
+      const savedPhone = store.db.requests.filter((r) => mine(r) && r.phone === phone).length;
+      const key = `${unit.token}|${since}`;
+      const tries = roomTries.get(key) ?? { all: 0, phones: new Map() };
+      const all = Math.max(savedAll, tries.all);
+      const byPhone = Math.max(savedPhone, tries.phones.get(phone) ?? 0);
+      if (all >= unit.room.reports) {
+        return [429, { error: 'Thanks for trying Serv! This room has sent all the reports it can for now.', code: 'room_full' }];
+      }
+      if (config.roomReportsPerPhone > 0 && byPhone >= config.roomReportsPerPhone) {
+        return [429, { error: `Thanks for trying Serv! Each phone can send ${config.roomReportsPerPhone === 1 ? 'one report' : `${config.roomReportsPerPhone} reports`} here, so everyone in the room gets a turn.`, code: 'phone_limit' }];
+      }
+      tries.all = all + 1;
+      tries.phones.set(phone, byPhone + 1);
+      roomTries.set(key, tries);
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      const saved = store.db.requests.filter((r) => r.buildingId === building.id && r.unit === unit.name && r.at.slice(0, 10) === today).length;
+      const started = unitTries.get(unit.token)?.day === today ? unitTries.get(unit.token).count : 0;
+      if (reportsPerUnitPerDay > 0 && Math.max(saved, started) >= reportsPerUnitPerDay) {
+        return [429, { error: 'You’ve sent a few reports today, and we’re working on them. If something is urgent, please call your building owner.', code: 'unit_limit' }];
+      }
+      unitTries.set(unit.token, { day: today, count: Math.max(saved, started) + 1 });
     }
-    unitTries.set(unit.token, { day: today, count: Math.max(saved, started) + 1 });
 
     const { checked, ai } = await readReport({ building, unit, message, photo });
     const request = {
@@ -379,6 +424,7 @@ export function createApp(config, deps = {}) {
       buildingId: building.id,
       at: new Date().toISOString(),
       unit: unit.name,
+      ...(room && { phone }),
       message,
       hasPhoto: Boolean(photo),
       triage: checked,
@@ -388,7 +434,7 @@ export function createApp(config, deps = {}) {
     };
     store.db.requests.push(request);
     await store.save();
-    return [201, { request: tenantRequest(request), state: tenantState(found) }];
+    return [201, { request: tenantRequest(request), state: tenantState(found, phone) }];
   }
 
   async function handleApi(req, res, url) {
@@ -421,13 +467,14 @@ export function createApp(config, deps = {}) {
     if (area === 'tenant' && token && TOKEN.test(token)) {
       const found = findTenant(store.db, token);
       if (!found) return sendJson(res, 404, { error: 'Sorry, this link isn’t working.' });
-      if (req.method === 'GET' && !rest.length) return sendJson(res, 200, tenantState(found));
+      const phone = phoneOf(req, res);
+      if (req.method === 'GET' && !rest.length) return sendJson(res, 200, tenantState(found, phone));
       if (req.method === 'POST' && rest.join('/') === 'requests') {
-        const [status, body] = await report(found, await readJson(req));
+        const [status, body] = await report(found, await readJson(req), phone);
         return sendJson(res, status, body);
       }
       if (req.method === 'POST' && rest.length === 3 && rest[0] === 'requests' && rest[2] === 'answer') {
-        const [status, body] = await answerReport(found, rest[1], await readJson(req));
+        const [status, body] = await answerReport(found, rest[1], await readJson(req), phone);
         return sendJson(res, status, body);
       }
     }
@@ -531,6 +578,22 @@ export function createApp(config, deps = {}) {
         await store.save();
         return sendJson(res, 200, staffState());
       }
+      // Open one unit to a room for a live talk (its link goes on a slide as a QR code), or close it again.
+      const roomMatch = sub.match(/^buildings\/([a-z0-9-]+)\/units\/(\d{1,3})\/room$/);
+      if (req.method === 'POST' && roomMatch) {
+        const building = store.db.buildings.find((b) => b.id === roomMatch[1]);
+        const unit = building?.units[Number(roomMatch[2])];
+        if (!unit) return sendJson(res, 404, { error: 'We couldn’t find that unit.' });
+        const body = await readJson(req);
+        if (body.open) {
+          const reports = Math.round(Number(body.reports) || 100);
+          if (reports < 1 || reports > ROOM_MAX_REPORTS) return sendJson(res, 400, { error: `Pick between 1 and ${ROOM_MAX_REPORTS} reports.` });
+          const now = Date.now();
+          unit.room = { openedAt: new Date(now).toISOString(), until: new Date(now + ROOM_HOURS * 3_600_000).toISOString(), reports };
+        } else delete unit.room;
+        await store.save();
+        return sendJson(res, 200, staffState());
+      }
       if (req.method === 'POST' && sub === 'pros') {
         try {
           addPro(store.db, await readJson(req));
@@ -573,6 +636,15 @@ export function createApp(config, deps = {}) {
   }
 
   let loginTries = [];
+  /** The phone's random cookie, made on its first visit to a tenant link. Returns its hash, never the cookie itself. */
+  function phoneOf(req, res) {
+    let id = cookieOf(req, PHONE_COOKIE);
+    if (!TOKEN.test(id)) {
+      id = crypto.randomBytes(16).toString('base64url');
+      res.setHeader('Set-Cookie', `${PHONE_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/api/tenant; Max-Age=${30 * 86400}${config.hosted ? '; Secure' : ''}`);
+    }
+    return phoneMark(id);
+  }
   // Behind a host's proxy the caller's address is the first entry of X-Forwarded-For; on a laptop it is the socket's.
   const clientOf = (req) => (config.hosted && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
 

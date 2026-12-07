@@ -1,0 +1,27 @@
+# Keeps the free Render server awake for a live talk. The free plan sleeps after 15 idle minutes and then takes
+# about 50 seconds to wake, which an audience scanning a QR code would see. Start it by hand before the talk:
+# GitHub -> Actions -> "Keep the live app warm" -> Run workflow. It opens /healthz every 5 minutes, then stops.
+name: Keep the live app warm
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: How many hours to keep it warm (1 to 5)
+        default: '3'
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - name: Open /healthz every 5 minutes
+        env:
+          HOURS: ${{ github.event.inputs.hours }}
+        run: |
+          case "$HOURS" in 1|2|3|4|5) ;; *) HOURS=3 ;; esac
+          end=$(( $(date +%s) + HOURS * 3600 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            curl -s -m 90 -o /dev/null -w "$(date -u +%H:%M) %{http_code} %{time_total}s\n" https://dmr605-serv.onrender.com/healthz || echo "$(date -u +%H:%M) no answer"
+            sleep 300
+          done

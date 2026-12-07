@@ -314,6 +314,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .link-row { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .link-row:first-of-type { border-top: 0; }
 .link-row code { font-family: var(--mono); font-weight: 500; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-row .error { flex-basis: 100%; }
 .building-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 .building-head h3 { font-size: 19px; }
 .demo { background: var(--warn-soft); color: var(--warn); padding: 10px 14px; border-radius: 12px; font-size: 14px; }
