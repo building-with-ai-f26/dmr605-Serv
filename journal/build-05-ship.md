@@ -30,7 +30,7 @@ Optional working notes. The required build log is on `docs/index.html`.
 ## 5. What it cost
 - **Agent / Token spend this week:** `$0` new (Claude subscription already counted)
 - **Hosting / API runtime spend this week:** `$0` (free plans, free OpenRouter model)
-- **Your hours spent this week:** `___ hrs`
+- **Your hours spent this week:** `1 hr`
 - **Cumulative project spend to date:** `$20`
 
 ## 6. Pod Critique Sign-off

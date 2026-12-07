@@ -376,7 +376,7 @@
           <li><strong>Pre-mortem: three ways this could fail, and the guardrail:</strong> (1) a leaked key runs up an AI bill: keys only in Render, the $10 hard limit on the key, and the daily call cap in <code>app/server.mjs</code>. (2) A bad deploy takes the app down during the trial: Render&rsquo;s Rollback (under two minutes) and <code>/healthz</code> to confirm which commit is live. (3) Logs or analytics leak a tenant&rsquo;s private link: API log lines carry only the area, a test checks that the link never appears, and PostHog masks typed text and scrubs private links (<code>app/public/analytics.js</code>).</li>
           <li><strong>What broke / changed in PRD:</strong> the first visit after a quiet spell still takes 10 to 15 seconds because the free Render server sleeps; I keep it awake before a demo. A dashboard rollback switches auto-deploy off, so the runbook ends with turning it back on. PRD v5 makes operations part of scope (details at the top of the PRD).</li>
           <li><strong>2-Minute Video & Final Polish:</strong> <a href="#video">at the top of the Product Showcase</a>.</li>
-          <li><strong>Cost & time this week:</strong> $0.00 new spend (Render, Supabase and PostHog on free plans; OpenRouter free model) &middot; [N] hours, commits on Dec 7</li>
+          <li><strong>Cost & time this week:</strong> $0.00 new spend (Render, Supabase and PostHog on free plans; OpenRouter free model) &middot; about 1 hour, commits on Dec 7</li>
         </ul>
       </div>
     </section>
