@@ -13,7 +13,7 @@
 | Private keys only in env vars | `OPENROUTER_API_KEY`, `SUPABASE_SERVICE_KEY`, `STAFF_PASSWORD` are read from `process.env` in `app/server.mjs` and set in Render's Environment settings; `.env` is in `.gitignore` | PASS |
 | Browser code (live) | Fetched `/`, `/config.js` and every page and script the app serves (16 files, 150 KB) from the live URL and searched for `sb_secret_`, `service_role`, `sk-or-`, `sk-ant-`, `sk-proj-`, `sk_live_`, Supabase JWTs (`eyJhbGciOi...`) | PASS: the only key is the public PostHog `phc_` key in `/config.js` |
 | Git history | `git log --all -p` over all 93 commits on every branch, searched for the same patterns with real-key lengths, plus `STAFF_PASSWORD=` / `OPENROUTER_API_KEY=` with a value; listed every file ever added named like `.env`, `*.pem`, `*.key`, `db.json`, `secret`, `credential` | PASS: no key; the only such file ever committed is `.env.example` (placeholders) |
-| AI spending cap | OpenRouter key credit limit $10 (hard stop, set in the OpenRouter dashboard) plus `AI_DAILY_CALL_LIMIT` (200 calls a day online) and 5 reports per unit a day in code | SET (screenshot of the key's limit for Build 5) |
+| AI spending cap | OpenRouter key credit limit $10 (hard stop, set in the OpenRouter dashboard) plus `AI_DAILY_CALL_LIMIT` (200 calls a day online) and 5 reports per unit a day in code | SET: $10 on the key, no reset (screenshot `docs/img/build5-spend-cap.png`, key id hidden) |
 
 Commands, so anyone can re-run them:
 ```sh
