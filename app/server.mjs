@@ -400,7 +400,7 @@ export function createApp(config, deps = {}) {
       const savedPhone = store.db.requests.filter((r) => mine(r) && r.phone === phone).length;
       const byPhone = Math.max(savedPhone, tries.get(phone) ?? 0);
       if (!tries.has(phone) && tries.size >= unit.room.people) {
-        return [429, { error: `Thanks for trying Serv! The first ${unit.room.people} people have already sent their reports. Watch the screen to see what Serv does with them.`, code: 'room_full' }];
+        return [429, { error: 'Thanks for letting us know! A lot of neighbors are reporting issues right now, so the owner is working through those first. Please check back a little later.', code: 'room_full' }];
       }
       if (config.roomReportsPerPhone > 0 && byPhone >= config.roomReportsPerPhone) {
         return [429, { error: `Thanks for trying Serv! Each phone can send ${config.roomReportsPerPhone === 1 ? 'one report' : `${config.roomReportsPerPhone} reports`} here, so everyone in the room gets a turn.`, code: 'phone_limit' }];

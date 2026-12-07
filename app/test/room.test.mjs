@@ -55,7 +55,7 @@ test('room: the first people in get two reports each, and later phones are told 
   const full = await c(`${tenant}/requests`, { message: 'Outlet is dead' });
   assert.equal(full.status, 429);
   assert.equal(full.body.code, 'room_full');
-  assert.match(full.body.error, /first 2 people/);
+  assert.match(full.body.error, /A lot of neighbors are reporting issues right now/);
   // Someone already in keeps their second report.
   assert.equal((await b(`${tenant}/requests`, { message: 'Radiator bangs too' })).status, 201);
 });

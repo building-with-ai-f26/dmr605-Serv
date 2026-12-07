@@ -79,7 +79,7 @@ function codeRow(code) {
 /**
  * Open a unit to a room: for a live talk, its link goes on a slide as a QR code and the audience reports on it.
  * For 12 hours the first people (phones) to report get in, up to the number picked here; each may send a couple,
- * and each phone sees only its own reports. Later phones get a friendly "the room is full". The owner link shows every report, so it works as the presenter's screen.
+ * and each phone sees only its own reports. Later phones get a kind "lots of neighbors are reporting" note. The owner link shows every report, so it works as the presenter's screen.
  */
 function roomRow(b, u, i) {
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
