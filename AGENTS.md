@@ -51,12 +51,12 @@ Settings read from `.env`: `AI_PROVIDER` (`claude-code` by default, or `openrout
 
 ## 4b. Shipping (how the agent deploys)
 Host: Render (Docker, uses the repo `Dockerfile`), database: Supabase (free plan), AI: OpenRouter. Details and settings table are in `DEPLOY.md`.
-1. Branch from `main`, make the change, run `npm test` (97 tests must pass).
+1. Branch from `main`, make the change, run `npm test` (98 tests must pass).
 2. Search for secrets: `grep -rnE "sb_secret_|service_role|sk-or-|sk-ant-|sk-proj-|sk_live_" --exclude-dir=.git .` and confirm only placeholders and test fakes appear.
 3. Open a pull request with the template filled in. Merge only after the human approves.
 4. Render deploys `main`. After deploy, check `/healthz` returns `{"ok":true}`, open a unit link on a phone, send one report, and approve it as the owner.
 5. Check PostHog shows the pageview and a session replay from the live URL.
-6. Roll back by redeploying the previous commit in Render. Data lives in Supabase and is untouched.
+6. Roll back with Render's Rollback button on the last good deploy (11.9 s in the Dec 7 drill), then turn auto-deploy back on. Steps and logs in `RUNBOOK.md`. Data lives in Supabase and is untouched.
 
 ## 4c. Ask me first (stop and wait for the human)
 - Deleting data, dropping or changing tables, or running any SQL against the production database.
