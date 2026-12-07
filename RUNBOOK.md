@@ -54,4 +54,4 @@ Run once and record the time. The "broken release" is a harmless one: a commit t
 
 | Date | From → to | Time | Notes |
 | --- | --- | --- | --- |
-| Dec 7 | `_______` → `_______` | `__:__` | |
+| Dec 7, 11:22 AM ET | `a9fe112` (PR #28) → `e11c2ff` | 11.9 s (Render's rollback deploy, no rebuild) | Done from the Render dashboard; proof in `docs/img/build5-rollback.png`. Afterwards: auto-deploy back on, redeploy the latest commit. |

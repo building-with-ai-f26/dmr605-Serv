@@ -16,7 +16,7 @@ Optional working notes. The required build log is on `docs/index.html`.
   1. A leaked AI key runs up a bill. Keys are read from env vars in `app/server.mjs` (`readConfig`), never in `app/public/`. Checked the live browser code and all 93 commits: clean.
   2. A bad deploy breaks the app mid-trial. Fixed by Render's Rollback (no rebuild) and `/healthz` showing the live commit (`app/server.mjs`).
   3. Private links leak through logs or analytics. API log lines in `app/server.mjs` carry only the area; `app/public/analytics.js` scrubs links and masks typed text; a test guards the log line.
-- **Guardrails and 2-minute rollback plan:** $10 credit limit on the OpenRouter key, 200 AI calls a day, 5 reports per unit a day; rollback steps and the timed drill in `RUNBOOK.md`.
+- **Guardrails and 2-minute rollback plan:** $10 credit limit on the OpenRouter key, 200 AI calls a day, 5 reports per unit a day; rollback steps in `RUNBOOK.md`. Drill on Dec 7 at 11:22 AM ET: Render's Rollback brought back `e11c2ff` in 11.9 seconds.
 
 ## 3. What the agent did
 - **Agent(s) & Model(s) used:** Claude Code (Claude Opus) in a cloud session.
