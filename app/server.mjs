@@ -140,7 +140,7 @@ const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
 
 const PHONE_COOKIE = 'serv_phone';
 const ROOM_HOURS = 12;
-const ROOM_MAX_REPORTS = 300;
+const ROOM_MAX_PEOPLE = 100;
 /** True while staff have this unit open to a room. */
 export const roomOpen = (unit, now = Date.now()) => Boolean(unit.room && Date.parse(unit.room.until) > now);
 /** What is kept about a phone on its reports: a hash of its cookie, so the saved data cannot be turned back into one. */
@@ -332,7 +332,7 @@ export function createApp(config, deps = {}) {
 
   // Reports started per unit link today, kept in memory (see report()). A restart forgets it; the saved count still holds.
   const unitTries = new Map();
-  // Reports started in a room, per unit and opening: { all, phones: Map(phone mark -> count) }. Same idea as unitTries.
+  // Reports started in a room, per unit and opening: Map(phone mark -> count). Same idea as unitTries.
   const roomTries = new Map();
   /** The triage for a report the AI never read: no match, treated as urgent, a person reads it. */
   const unreadTriage = (why) => ({ summary: 'Our team is taking a closer look at this one.', unreadReason: why, urgency: 'urgent', trade: null, priceItemId: null, confidence: 0, questions: [], fileEntryIds: [], tenantReply: FALLBACK_REPLY });
@@ -390,23 +390,22 @@ export function createApp(config, deps = {}) {
     // call starts, so thirty requests sent at once cannot all slip under the limit.
     const room = roomOpen(unit);
     if (room) {
-      // In a room the unit's own ceiling is the one staff set, counted since they opened it, and each phone gets a few.
+      // In a room, the first people (phones) to send a report get in, up to the number staff set, counted since they
+      // opened it; each of them may send a few. Everyone after that gets a friendly no, before any AI call is made.
       const since = unit.room.openedAt;
       const mine = (r) => r.buildingId === building.id && r.unit === unit.name && r.at >= since;
-      const savedAll = store.db.requests.filter(mine).length;
-      const savedPhone = store.db.requests.filter((r) => mine(r) && r.phone === phone).length;
       const key = `${unit.token}|${since}`;
-      const tries = roomTries.get(key) ?? { all: 0, phones: new Map() };
-      const all = Math.max(savedAll, tries.all);
-      const byPhone = Math.max(savedPhone, tries.phones.get(phone) ?? 0);
-      if (all >= unit.room.reports) {
-        return [429, { error: 'Thanks for trying Serv! This room has sent all the reports it can for now.', code: 'room_full' }];
+      const tries = roomTries.get(key) ?? new Map(); // phone mark -> reports started
+      for (const r of store.db.requests) if (mine(r) && r.phone && !tries.has(r.phone)) tries.set(r.phone, 0);
+      const savedPhone = store.db.requests.filter((r) => mine(r) && r.phone === phone).length;
+      const byPhone = Math.max(savedPhone, tries.get(phone) ?? 0);
+      if (!tries.has(phone) && tries.size >= unit.room.people) {
+        return [429, { error: `Thanks for trying Serv! The first ${unit.room.people} people have already sent their reports. Watch the screen to see what Serv does with them.`, code: 'room_full' }];
       }
       if (config.roomReportsPerPhone > 0 && byPhone >= config.roomReportsPerPhone) {
         return [429, { error: `Thanks for trying Serv! Each phone can send ${config.roomReportsPerPhone === 1 ? 'one report' : `${config.roomReportsPerPhone} reports`} here, so everyone in the room gets a turn.`, code: 'phone_limit' }];
       }
-      tries.all = all + 1;
-      tries.phones.set(phone, byPhone + 1);
+      tries.set(phone, byPhone + 1);
       roomTries.set(key, tries);
     } else {
       const today = new Date().toISOString().slice(0, 10);
@@ -586,10 +585,10 @@ export function createApp(config, deps = {}) {
         if (!unit) return sendJson(res, 404, { error: 'We couldn’t find that unit.' });
         const body = await readJson(req);
         if (body.open) {
-          const reports = Math.round(Number(body.reports) || 100);
-          if (reports < 1 || reports > ROOM_MAX_REPORTS) return sendJson(res, 400, { error: `Pick between 1 and ${ROOM_MAX_REPORTS} reports.` });
+          const people = Math.round(Number(body.people) || 10);
+          if (people < 1 || people > ROOM_MAX_PEOPLE) return sendJson(res, 400, { error: `Pick between 1 and ${ROOM_MAX_PEOPLE} people.` });
           const now = Date.now();
-          unit.room = { openedAt: new Date(now).toISOString(), until: new Date(now + ROOM_HOURS * 3_600_000).toISOString(), reports };
+          unit.room = { openedAt: new Date(now).toISOString(), until: new Date(now + ROOM_HOURS * 3_600_000).toISOString(), people };
         } else delete unit.room;
         await store.save();
         return sendJson(res, 200, staffState());

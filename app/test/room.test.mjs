@@ -35,11 +35,11 @@ async function start(t, answer = triageAnswer) {
   return { store, building, unit, phone, staff, tenant: `/api/tenant/${unit.token}`, owner: `/api/owner/${building.ownerToken}` };
 }
 
-test('room: staff open a unit, each phone gets two reports, and the room stops at its ceiling', async (t) => {
+test('room: the first people in get two reports each, and later phones are told the room is full', async (t) => {
   const { building, unit, phone, staff, tenant } = await start(t);
-  const opened = await staff(`buildings/${building.id}/units/0/room`, { open: true, reports: 3 });
+  const opened = await staff(`buildings/${building.id}/units/0/room`, { open: true, people: 2 });
   assert.equal(opened.status, 200);
-  assert.equal(opened.body.buildings[0].units[0].room.reports, 3);
+  assert.equal(opened.body.buildings[0].units[0].room.people, 2);
   assert.ok(Date.parse(unit.room.until) - Date.now() > 11 * 3_600_000, 'open for about 12 hours');
 
   const [a, b, c] = [phone(), phone(), phone()];
@@ -55,11 +55,14 @@ test('room: staff open a unit, each phone gets two reports, and the room stops a
   const full = await c(`${tenant}/requests`, { message: 'Outlet is dead' });
   assert.equal(full.status, 429);
   assert.equal(full.body.code, 'room_full');
+  assert.match(full.body.error, /first 2 people/);
+  // Someone already in keeps their second report.
+  assert.equal((await b(`${tenant}/requests`, { message: 'Radiator bangs too' })).status, 201);
 });
 
 test('room: each phone sees only its own reports, the owner sees them all, and no phone mark leaves the server', async (t) => {
   const { building, phone, staff, tenant, owner } = await start(t);
-  await staff(`buildings/${building.id}/units/0/room`, { open: true, reports: 50 });
+  await staff(`buildings/${building.id}/units/0/room`, { open: true, people: 50 });
   const [a, b] = [phone(), phone()];
   await a(tenant);
   await b(tenant);
@@ -79,7 +82,7 @@ test('room: each phone sees only its own reports, the owner sees them all, and n
 
 test('room: a phone cannot answer a question Serv asked another phone', async (t) => {
   const { building, phone, staff, tenant } = await start(t, askAnswer);
-  await staff(`buildings/${building.id}/units/0/room`, { open: true, reports: 50 });
+  await staff(`buildings/${building.id}/units/0/room`, { open: true, people: 50 });
   const [a, b] = [phone(), phone()];
   await a(tenant);
   await b(tenant);
@@ -92,7 +95,7 @@ test('room: a phone cannot answer a question Serv asked another phone', async (t
 
 test('room: closing it brings back the normal unit: everyone sees every report and the daily limit holds', async (t) => {
   const { building, unit, phone, staff, tenant } = await start(t);
-  await staff(`buildings/${building.id}/units/0/room`, { open: true, reports: 50 });
+  await staff(`buildings/${building.id}/units/0/room`, { open: true, people: 50 });
   const a = phone();
   await a(tenant);
   await a(`${tenant}/requests`, { message: 'Kitchen sink drips' });
@@ -119,6 +122,44 @@ test('room: staff must sign in, and the ceiling must be sensible', async (t) => 
   assert.equal(b.units[0].room, undefined);
 
   const open = await start(t);
-  assert.equal((await open.staff(`buildings/${open.building.id}/units/0/room`, { open: true, reports: 5000 })).status, 400);
+  assert.equal((await open.staff(`buildings/${open.building.id}/units/0/room`, { open: true, people: 500 })).status, 400);
   assert.equal((await open.staff(`buildings/${open.building.id}/units/9/room`, { open: true })).status, 404);
+});
+
+/** A fake OpenRouter that says "slow down" (429) the first `busy` times it is asked for an answer. */
+function busyOpenRouter(busy, calls = []) {
+  return async (url) => {
+    if (String(url).endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'anthropic/claude-opus-5.5', pricing: {} }] }));
+    calls.push(String(url));
+    if (calls.length <= busy) return new Response(JSON.stringify({ error: { code: 429, message: 'Rate limit exceeded' } }), { status: 429, headers: { 'Retry-After': '1' } });
+    return new Response(JSON.stringify({ model: 'anthropic/claude-opus-5.5', choices: [{ message: { content: JSON.stringify(triageAnswer) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+  };
+}
+
+async function startOpenRouter(t, fetchImpl) {
+  const config = { ...readConfig({ SERV_DATA_FILE: tmpFile(), AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-v1-test', OPENROUTER_BASE_URL: 'https://openrouter.test/api/v1' }), retryWaitMs: 1 };
+  const store = createStore(config.dataFile, { demo: true });
+  const server = createApp(config, { store, fetchImpl });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const unit = store.db.buildings[0].units[0];
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/tenant/${unit.token}/requests`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Kitchen sink drips' }) });
+  return { status: res.status, body: await res.json() };
+}
+
+test('busy AI: one "slow down" from OpenRouter gets one more try, and the report is read', async (t) => {
+  const calls = [];
+  const { status, body } = await startOpenRouter(t, busyOpenRouter(1, calls));
+  assert.equal(status, 201);
+  assert.equal(calls.length, 2);
+  assert.equal(body.request.status.code, 'waiting', 'matched and sent to the owner');
+});
+
+test('busy AI: if it is still busy, the tenant gets a friendly reply, not an error, and a person reads it', async (t) => {
+  const calls = [];
+  const { status, body } = await startOpenRouter(t, busyOpenRouter(5, calls));
+  assert.equal(status, 201);
+  assert.equal(calls.length, 2, 'two tries, no more');
+  assert.equal(body.request.status.code, 'person');
+  assert.ok(body.request.reply && !/429|rate|error/i.test(body.request.reply), body.request.reply);
 });

@@ -202,28 +202,36 @@ async function callOpenRouter({ userText, photoDataUrl }, config, fetchImpl) {
 
   const started = Date.now();
   let res;
-  try {
-    res = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        'Content-Type': 'application/json',
-        'X-Title': 'Serv Build 2 (local)',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 8000,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content },
-        ],
-        usage: { include: true },
-      }),
-      signal: AbortSignal.timeout(90_000),
-    });
-  } catch (err) {
-    const why = err?.name === 'TimeoutError' ? 'The AI call took longer than 90 seconds.' : 'Could not reach OpenRouter. Check the internet connection.';
-    throw new TriageError(why, 'network');
+  // A free model allows 20 calls a minute, and its provider may be busy. A room reporting at once can hit that,
+  // so a 429 gets one more try after a short wait (the server's Retry-After, at most 10 seconds) before giving up.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      res = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          'Content-Type': 'application/json',
+          'X-Title': 'Serv Build 2 (local)',
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 8000,
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content },
+          ],
+          usage: { include: true },
+        }),
+        signal: AbortSignal.timeout(90_000),
+      });
+    } catch (err) {
+      const why = err?.name === 'TimeoutError' ? 'The AI call took longer than 90 seconds.' : 'Could not reach OpenRouter. Check the internet connection.';
+      throw new TriageError(why, 'network');
+    }
+    if (res.status !== 429 || attempt >= 2) break;
+    const hint = Number(res.headers?.get?.('retry-after'));
+    const wait = config.retryWaitMs ?? (hint > 0 ? Math.min(hint, 10) * 1000 : 5000);
+    await new Promise((r) => setTimeout(r, wait));
   }
   const ms = Date.now() - started;
 

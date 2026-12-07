@@ -78,8 +78,8 @@ function codeRow(code) {
 
 /**
  * Open a unit to a room: for a live talk, its link goes on a slide as a QR code and the audience reports on it.
- * For 12 hours the unit takes up to the number of reports picked here, each phone may send a couple, and each phone
- * sees only its own reports. The owner link shows every report, so it works as the presenter's screen.
+ * For 12 hours the first people (phones) to report get in, up to the number picked here; each may send a couple,
+ * and each phone sees only its own reports. Later phones get a friendly "the room is full". The owner link shows every report, so it works as the presenter's screen.
  */
 function roomRow(b, u, i) {
   const error = el('p', { class: 'error', role: 'alert', hidden: true });
@@ -95,12 +95,12 @@ function roomRow(b, u, i) {
     const until = new Date(u.room.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
     const close = el('button', { class: 'btn small', type: 'button', text: 'Close the room' });
     close.addEventListener('click', () => send({ open: false }));
-    return el('div', { class: 'link-row room-row' }, [el('span', { class: 'tag waiting', text: 'Open to a room' }), el('span', { class: 'small', text: `Until ${until} · up to ${u.room.reports} reports, a couple per phone` }), close, error]);
+    return el('div', { class: 'link-row room-row' }, [el('span', { class: 'tag waiting', text: 'Open to a room' }), el('span', { class: 'small', text: `Until ${until} · the first ${u.room.people} people, 2 reports each` }), close, error]);
   }
-  const reports = el('input', { type: 'number', min: 1, max: 300, value: 100, style: 'width:5.5em', 'aria-label': `Most reports for unit ${u.name} while open to a room` });
+  const people = el('input', { type: 'number', min: 1, max: 100, value: 10, style: 'width:5em', 'aria-label': `How many people may report on unit ${u.name} while open to a room` });
   const open = el('button', { class: 'btn small', type: 'button', text: 'Open to a room' });
-  open.addEventListener('click', () => send({ open: true, reports: Number(reports.value) }));
-  return el('div', { class: 'link-row room-row' }, [el('span', { class: 'small', text: 'For a live talk:' }), open, el('span', { class: 'small', text: 'up to' }), reports, el('span', { class: 'small', text: 'reports for 12 hours' }), error]);
+  open.addEventListener('click', () => send({ open: true, people: Number(people.value) }));
+  return el('div', { class: 'link-row room-row' }, [el('span', { class: 'small', text: 'For a live talk:' }), open, el('span', { class: 'small', text: 'for the first' }), people, el('span', { class: 'small', text: 'people, 12 hours' }), error]);
 }
 
 function buildingCard(b) {
