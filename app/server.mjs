@@ -57,6 +57,10 @@ export function readConfig(env = process.env) {
     // Most reports one unit may send in a day. 0 means no limit.
     reportsPerUnitPerDay: env.REPORTS_PER_UNIT_PER_DAY ? Math.max(0, Number(env.REPORTS_PER_UNIT_PER_DAY) || 0) : 5,
     // The most AI calls allowed in one day (UTC). 0 means no limit. A hosted app gets 200 unless told otherwise.
+    // The Git commit being run. Render sets RENDER_GIT_COMMIT on every deploy; shown short on /healthz and in the start-up log.
+    // One log line per API call. On by default online (the host keeps the logs), off on a laptop; LOG_REQUESTS=1 or 0 overrides.
+    logRequests: env.LOG_REQUESTS ? env.LOG_REQUESTS === '1' : hosted,
+    version: (env.RENDER_GIT_COMMIT || env.SERV_VERSION || '').slice(0, 7),
     aiDailyLimit: env.AI_DAILY_CALL_LIMIT !== undefined && env.AI_DAILY_CALL_LIMIT !== '' ? Math.max(0, Number(env.AI_DAILY_CALL_LIMIT) || 0) : hosted ? 200 : 0,
   };
 }
@@ -586,8 +590,16 @@ export function createApp(config, deps = {}) {
     }
     try {
       // The host pings this to see that the app is up.
-      if (url.pathname === '/healthz') return sendJson(res, 200, { ok: true });
-      if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+      // It also names the deployed commit (Render sets RENDER_GIT_COMMIT), so after a rollback you can see which version is live.
+      if (url.pathname === '/healthz') return sendJson(res, 200, config.version ? { ok: true, version: config.version } : { ok: true });
+      if (url.pathname.startsWith('/api/')) {
+        // One line per API call in the host's runtime logs. Only the area is logged (for example /api/t), never the
+        // private link or code that follows it, and never what anyone typed.
+        const started = Date.now();
+        const area = url.pathname.split('/')[2] ?? '';
+        if (config.logRequests) res.on('finish', () => console.log(`api ${req.method} /api/${area} ${res.statusCode} ${Date.now() - started}ms`));
+        return await handleApi(req, res, url);
+      }
       if (url.pathname === '/robots.txt') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('User-agent: *\nDisallow: /\n');
@@ -646,6 +658,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const store = await openStore(config);
   createApp(config, { store }).listen(config.port, config.host, () => {
     console.log(config.hosted ? `Serv is running on port ${config.port}` : `Serv is running at http://localhost:${config.port}`);
+    if (config.version) console.log(`Version (Git commit): ${config.version}`);
     if (config.aiDailyLimit) console.log(`AI calls are capped at ${config.aiDailyLimit} a day.`);
     if (config.provider === 'claude-code') console.log('AI calls go through Claude Code on this computer (your Claude subscription). Run `claude` once to sign in if you have not.');
     else if (!config.apiKey) console.log('AI_PROVIDER is openrouter but there is no OPENROUTER_API_KEY in .env.');

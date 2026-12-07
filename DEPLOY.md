@@ -53,6 +53,9 @@ Set these in the host's environment settings:
 | `STAFF_PASSWORD` | 8 or more characters; required online |
 | `AI_DAILY_CALL_LIMIT` | optional; 200 a day if unset, about $6 at most |
 | `POSTHOG_KEY` | the same public key as in `.env.example` |
+| `LOG_REQUESTS` | optional; online the app logs one line per API call unless this is `0` |
+
+Render also sets `RENDER_GIT_COMMIT` itself; `/healthz` shows it as `version`.
 
 The host sets `PORT` itself.
 
@@ -63,7 +66,7 @@ Two limits, one inside the other. The app counts AI calls per day and answers "l
 
 ## Rolling back
 
-Redeploy the previous commit from the host's dashboard. The data is in Supabase, so a redeploy does not touch it.
+On Render: service → Events → **Rollback** on the last good deploy (no rebuild, about a minute), then check that `/healthz` shows the old `version`. The full steps, where the logs are, and the timed drill are in `RUNBOOK.md`. The data is in Supabase, so a rollback does not touch it.
 To start the data over, delete the row: `delete from app_state where id = 'main';` and restart the app.
 
 ## Not checked yet
