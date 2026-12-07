@@ -47,6 +47,8 @@ function build() {
       el('p', { class: 'eyebrow', text: `Unit ${state.unit} · ${state.building.address.split(',')[0]}` }),
       el('h1', { text: 'What needs fixing?' }),
       el('p', { text: 'Tell us like you’d tell a neighbor. We’ll take it from there and keep you posted right here.' }),
+      // A unit staff opened to a room: many phones share this link, and each one sees only its own reports.
+      state.room ? el('p', { class: 'small', id: 'room-note', text: `Lots of people are reporting on this unit right now. Your phone sees only your own reports${state.room.perPhone ? `, and each phone can send ${state.room.perPhone === 1 ? 'one' : state.room.perPhone}` : ''}.` }) : null,
       // Someone coming back mostly wants to see where things stand: a shortcut past the form.
       el('p', { id: 'jump', hidden: true }, [el('a', { href: '#list', class: 'btn small', id: 'jump-link' })]),
     ]),
@@ -104,7 +106,8 @@ function build() {
       announce(`Got it, your report is in. ${data.request.status.label}. ${data.request.status.detail}`);
       $('list').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
-      showError(err.message);
+      // A full room is not the tenant's mistake: say it calmly, not in red.
+      showError(err.message, ['room_full', 'phone_limit'].includes(err.code));
       track('triage_failed', { code: err.code || 'error' });
     } finally {
       send.disabled = false;
@@ -116,8 +119,9 @@ function build() {
   });
 }
 
-function showError(text) {
+function showError(text, calm = false) {
   const box = $('error');
+  box.className = calm ? 'notice' : 'error';
   box.textContent = text;
   box.hidden = !text;
   if (text) box.scrollIntoView({ block: 'nearest' });

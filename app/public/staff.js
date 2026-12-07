@@ -76,6 +76,33 @@ function codeRow(code) {
   return el('div', { class: 'link-row' }, [el('span', { class: 'small', text: 'Code' }), el('code', { text: code, style: 'font-size:14px;letter-spacing:1px;color:inherit' }), copyButton(code, 'code')]);
 }
 
+/**
+ * Open a unit to a room: for a live talk, its link goes on a slide as a QR code and the audience reports on it.
+ * For 12 hours the first people (phones) to report get in, up to the number picked here; each may send a couple,
+ * and each phone sees only its own reports. Later phones get a kind "lots of neighbors are reporting" note. The owner link shows every report, so it works as the presenter's screen.
+ */
+function roomRow(b, u, i) {
+  const error = el('p', { class: 'error', role: 'alert', hidden: true });
+  const send = async (body) => {
+    try {
+      await post(`/api/staff/buildings/${b.id}/units/${i}/room`, body);
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  };
+  if (u.room && Date.parse(u.room.until) > Date.now()) {
+    const until = new Date(u.room.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    const close = el('button', { class: 'btn small', type: 'button', text: 'Close the room' });
+    close.addEventListener('click', () => send({ open: false }));
+    return el('div', { class: 'link-row room-row' }, [el('span', { class: 'tag waiting', text: 'Open to a room' }), el('span', { class: 'small', text: `Until ${until} · the first ${u.room.people} people, 2 reports each` }), close, error]);
+  }
+  const people = el('input', { type: 'number', min: 1, max: 100, value: 10, style: 'width:5em', 'aria-label': `How many people may report on unit ${u.name} while open to a room` });
+  const open = el('button', { class: 'btn small', type: 'button', text: 'Open to a room' });
+  open.addEventListener('click', () => send({ open: true, people: Number(people.value) }));
+  return el('div', { class: 'link-row room-row' }, [el('span', { class: 'small', text: 'For a live talk:' }), open, el('span', { class: 'small', text: 'for the first' }), people, el('span', { class: 'small', text: 'people, 12 hours' }), error]);
+}
+
 function buildingCard(b) {
   const noteText = el('input', { placeholder: 'For example: Main water shutoff is in the basement, red handle', maxLength: 500, required: true, 'aria-label': 'New note for the building file' });
   const noteKind = el('select', { 'aria-label': 'Kind of note' }, NOTE_KINDS.map(([v, l]) => el('option', { value: v, text: l })));
@@ -100,7 +127,7 @@ function buildingCard(b) {
     el('p', { class: 'section-title', text: 'Private links and access codes', style: 'margin:12px 0 4px' }),
     linkRow('Owner', `/o/${b.ownerToken}`),
     codeRow(b.ownerCode),
-    ...b.units.flatMap((u) => [linkRow(`Unit ${u.name}`, `/t/${u.token}`), codeRow(u.code)]),
+    ...b.units.flatMap((u, i) => [linkRow(`Unit ${u.name}`, `/t/${u.token}`), codeRow(u.code), roomRow(b, u, i)]),
     el('p', { class: 'small', text: 'Heads up: anyone with a link, or the street address plus a code, can act as that owner or tenant. Send each one only to the person it’s for. They sign in at the front door with the street address and their code.', style: 'margin-top:6px' }),
     el('p', { class: 'section-title', text: `Building file (${b.file.length})`, style: 'margin:16px 0 4px' }),
     b.file.length ? el('ul', { class: 'list' }, b.file.map((f) => el('li', { class: 'file-note' }, [el('span', { class: 'tag', text: KIND_LABEL[f.kind] ?? f.kind, style: 'align-self:start;justify-self:start' }), el('span', { text: f.text })]))) : el('p', { class: 'hint', text: 'Nothing here yet. Add the shutoffs, equipment and access notes a pro will need.' }),
