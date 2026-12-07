@@ -568,3 +568,21 @@ test('analytics: private links in /api/owner and /api/tenant addresses are scrub
   for (const p of ['o', 't', 'owner', 'tenant']) assert.equal(`https://x.app/api/${p}/${token}/state`.replace(LINK, '/$1/private'), `https://x.app/api/${p}/private/state`);
   assert.match(src, /instanceof Date\) return value/);
 });
+
+test('server: /healthz names the deployed commit, and API log lines never carry a private link', async (t) => {
+  const s = await start(t, { RENDER_GIT_COMMIT: 'abc1234def5678', LOG_REQUESTS: '1' });
+  assert.deepEqual(await (await s.send('/healthz')).json(), { ok: true, version: 'abc1234' });
+  const lines = [];
+  const log = console.log;
+  console.log = (...a) => lines.push(a.join(' '));
+  try {
+    await s.send(s.tenant('2F'));
+    await new Promise((r) => setTimeout(r, 20));
+  } finally {
+    console.log = log;
+  }
+  const link = s.tenant('2F').split('/')[3];
+  assert.ok(link.length > 10);
+  assert.ok(lines.some((l) => /^api GET \/api\/tenant \d{3} \d+ms$/.test(l)), lines.join('\n'));
+  assert.ok(lines.every((l) => !l.includes(link)), 'the private link must not reach the logs');
+});

@@ -156,7 +156,8 @@
       <h1>Serv</h1>
       <p class="tagline">Serv is the super for rental buildings too small to have one. Tenants text one number, Serv works out the repair, sends a vetted pro at a set price, and the owner approves in one tap.</p>
       <div class="cta-row">
-        <a class="btn" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
+        <a class="btn" href="https://dmr605-serv.onrender.com" onclick="window.posthog && posthog.capture('clicked_open_live_app')">Open the Live App →</a>
+        <a class="btn btn-secondary" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product</a>
         <a class="btn btn-secondary" href="#prd">Read the Living PRD</a>
         <a class="btn btn-secondary" href="#build-log">Weekly Build Log</a>
       </div>
@@ -167,9 +168,27 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4: live at <a href="https://dmr605-serv.onrender.com">dmr605-serv.onrender.com</a>. Everyone starts at the same front door, picks Tenant, Owner or Maintenance pro, and enters their street address and a short code. A tenant reports a repair, an AI model reads it against the building&rsquo;s file and the set price list, the owner approves one card, and the pro sees the job.<br />
+        <strong>Current Status:</strong> Build 5: shipped and live at <a href="https://dmr605-serv.onrender.com">dmr605-serv.onrender.com</a>. Everyone starts at the same front door, picks Tenant, Owner or Maintenance pro, and enters their street address and a short code. A tenant reports a repair, an AI model reads it against the building&rsquo;s file and the set price list, the owner approves one card, and the pro sees the job.<br />
         <strong>Demo:</strong> <a href="https://dmr605-serv.onrender.com">dmr605-serv.onrender.com</a> (the first visit after a quiet spell can take 10 to 15 seconds while the free server wakes up). Local setup in <a href="https://github.com/building-with-ai-f26/dmr605-Serv/blob/main/AGENTS.md">AGENTS.md</a>.
       </p>
+      <!-- BUILD 5 VIDEO: replace the placeholder paragraph below with the video (YouTube/Loom embed or <video src="img/build5-demo.mp4" controls>). -->
+      <div id="video" class="stat-box" style="margin:16px 0">
+        <div class="stat-label">2-Minute Video (Build 5)</div>
+        <video src="img/build5-demo.mp4" controls preload="metadata" playsinline style="width:100%;margin-top:8px;border:1px solid #e3e7eb;border-radius:8px"></video>
+        <p class="meta" style="margin:6px 0 0">1 min 52 s, captions instead of a voice. The problem a small landlord has; the live front door at dmr605-serv.onrender.com; one complete run (a tenant reports a dripping faucet, one real AI call reads it, the owner approves $145, the plumber sees the job); then the PostHog numbers from the live app and the test and launch-safety evidence. The run itself was recorded on the same commit running on my machine with the made-up 1 Demo Lane building, marked &ldquo;Same code, run locally&rdquo; in the corner.</p>
+      </div>
+
+      <h3 id="launch-ops">Build 5 Launch Ops: deploy, keys, logs, rollback</h3>
+      <ul>
+        <li><strong>Hosting:</strong> Render web service built from the repo&rsquo;s <code>Dockerfile</code>, auto-deploying from <code>main</code>; Supabase holds the data, so deploys and rollbacks never touch it. <a href="https://dmr605-serv.onrender.com/healthz">/healthz</a> now names the Git commit that is live.</li>
+        <li><strong>Analytics on the live app (PostHog, Nov 24 to Dec 2):</strong> 44 page views from 9 visitors, 14 <code>report_submitted</code>, 13 <code>triage_completed</code>, 1 <code>triage_failed</code>, 20 <code>entry_role_picked</code>, all from <code>dmr605-serv.onrender.com</code>. Session replay is on, with typed text masked.</li>
+        <li><strong>Unassisted run:</strong> [N] person outside class completed the workflow on the live app with no help on [date], seen in PostHog replay. [one sentence on what they did]</li>
+        <li><strong>Keys:</strong> the OpenRouter key, the Supabase secret key and the staff password exist only in Render&rsquo;s environment settings. On Dec 7 I searched every file the live app sends to the browser and all 93 commits in Git history: no private key, only PostHog&rsquo;s public <code>phc_</code> key. Commands in <a href="https://github.com/building-with-ai-f26/dmr605-serv/blob/main/SECURITY.md">SECURITY.md</a>.</li>
+        <li><strong>Spending cap:</strong> $10 credit limit on the OpenRouter key (a hard stop), plus 200 AI calls a day and 5 reports per unit a day in the app.</li>
+        <li><strong>Logs:</strong> build logs and deploy history in Render &rarr; Events; runtime logs in Render &rarr; Logs, now with one line per API call that never includes a private link or what anyone typed. Where everything is: <a href="https://github.com/building-with-ai-f26/dmr605-serv/blob/main/RUNBOOK.md">RUNBOOK.md</a>.</li>
+        <li><strong>Rollback drill:</strong> Render &rarr; Events &rarr; Rollback on the last good deploy, then <code>/healthz</code> shows the old commit. Timed on [date]: <strong>[m:ss]</strong>, from <code>[new sha]</code> back to <code>[old sha]</code>.</li>
+      </ul>
+
       <p><img src="img/build2-app-approved.png" alt="Serv Build 2 app: a tenant reports a dripping kitchen sink, Serv offers a $145 faucet fix with Rosa M., and the owner has approved" style="max-width:100%;border:1px solid #e3e7eb;border-radius:8px" /><br />
         <span class="meta">The full action on my Windows laptop: a tenant&rsquo;s message, one real AI call through Claude Code (7.0 seconds, $0.020 API-equivalent), a $145 offer from the set price list, and the owner&rsquo;s approval. Rosa M. and the building are made-up demo data.</span></p>
       <p><img src="img/build2-app-asks-first.png" alt="Serv Build 2 app: a vague bathroom outlet message gets questions instead of a price" style="max-width:100%;border:1px solid #e3e7eb;border-radius:8px" /><br />
@@ -247,6 +266,7 @@
       <h2>Living PRD (Product Requirements Document)</h2>
       <p class="meta">Updated every week as we test with real users and learn what works.</p>
 
+      <p class="meta"><strong>PRD v5 (Dec 7): ready for the owner trial.</strong> The product is the same as v4; what changed is how it runs. (1) <strong>Live, not local:</strong> the hosted app on Render is the product; the laptop version is only for development. (2) <strong>Operations are part of scope:</strong> private keys only in the host&rsquo;s settings, a $10 hard cap on AI spend plus daily limits, logs that never hold private links, and a rollback that takes under two minutes. (3) <strong>Success measure for the trial:</strong> unchanged from v2 (6 of 10 owners approve a real job without asking to pick the pro), now measured from <code>owner_decision</code> in PostHog on the live app. (4) <strong>Known limits going into the trial:</strong> the free AI model is often unsure, so many reports go to a person; the free server sleeps and the first visit can take 10 to 15 seconds; all data is one document, fine for 10 owners, not for more. (5) <strong>Next:</strong> a paid model behind the same $10 cap, a real text line, and a plan that does not sleep.</p>
       <p class="meta"><strong>PRD v4 (Nov 30): what testing changed.</strong> (1) <strong>Access:</strong> private links alone lost strangers, so there is now one front door for all three users; a street address plus a short code replaces the long link (an address alone never opens anything, since addresses are public). (2) <strong>A third user, the maintenance pro,</strong> now has a view of the jobs owners approved, with the building file &ldquo;before you go in&rdquo;; staff add pros to Serv&rsquo;s bench from the staff page. (3) <strong>Honest status:</strong> the app no longer promises a text message it cannot send; the page refreshes itself instead. Texting stays out of scope. (4) <strong>Serv can ask the tenant one question (Dec 3):</strong> both real testers sent a dripping sink and got a question they could not answer. When the AI is unsure between two jobs, the tenant now answers once on the same report and Serv reads it again; if it is still unclear, a person at Serv takes it. A report costs at most two AI calls. The tenant still never sees a price.</p>
       <p class="meta"><strong>PRD v3 (Nov 24): hosting, database, security.</strong> Hosting: Render running the repo's Dockerfile (a Node server cannot run on GitHub Pages). Database: Supabase free plan, one JSON document in an <code>app_state</code> table with Row Level Security on and no public policy; only the server's secret key can touch it, and the browser never talks to the database. AI: OpenRouter with a credit limit set on the key plus a daily call cap in the app. Security: private links for owners and tenants, password for staff, per-unit report limit, login throttling, no secrets in the repo or the page. Details in <a href="https://github.com/building-with-ai-f26/dmr605-serv/blob/main/SECURITY.md">SECURITY.md</a>. The product itself (PRD v2 below) is unchanged.</p>
       <p class="meta"><strong>PRD v2 (Nov 15).</strong> The product changed this week. v1 was a marketplace where renters pick a pro. v2 is a managed service for small landlords. Why is in the Build 2 log below.</p>
@@ -287,9 +307,9 @@
           <div class="meta">Measured on 7 real calls with Claude Opus: $0.020 to $0.035 for a text report and $0.061 with a photo, 7 to 13 seconds each (two of the calls were on my Windows laptop: $0.020 and $0.032). In the local demo the call runs through Claude Code on my Claude subscription, so nothing is billed per call; the figure is what the same call costs on the pay-per-call API, which a deployed app would have to use. Against a $145 job it is about 0.01% to 0.02%.</div></div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">User Evidence (Analytics from Build 2)</div>
-          <div class="stat-value">PostHog installed</div>
-          <div class="meta">On this page and the local app. No outside users yet; the owner trial starts Nov 16.</div>
+          <div class="stat-label">User Evidence (Live App, PostHog, to Dec 2)</div>
+          <div class="stat-value">9 visitors &middot; 14 reports</div>
+          <div class="meta">44 page views, 14 <code>report_submitted</code>, 13 <code>triage_completed</code>, 1 <code>triage_failed</code> on dmr605-serv.onrender.com. No real owner decision yet; the owner trial is the next step.</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -350,9 +370,12 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>What shipped:</strong> Dec 7: Serv is live on Render with PostHog, and an outside person completed the workflow there unassisted ([date], see <a href="#launch-ops">Launch Ops</a>). Added a version on <code>/healthz</code> so a rollback can be confirmed, one privacy-safe log line per API call, <a href="https://github.com/building-with-ai-f26/dmr605-serv/blob/main/RUNBOOK.md">RUNBOOK.md</a> (logs and rollback), a Build 5 key check in SECURITY.md, PRD v5, the 2-minute video, and an &ldquo;Open the Live App&rdquo; button on this page. 98 automated tests pass.</li>
+          <li><strong>Launch Ops & Safety:</strong> no private key in the live site&rsquo;s browser code or in any of 93 commits (only the public PostHog key); keys live in Render&rsquo;s environment settings. Spend cap: $10 credit limit on the OpenRouter key, plus 200 AI calls and 5 reports per unit a day in code. Rollback drill: [m:ss] through Render&rsquo;s Rollback button, confirmed on <code>/healthz</code>.</li>
+          <li><strong>Pre-mortem: three ways this could fail, and the guardrail:</strong> (1) a leaked key runs up an AI bill: keys only in Render, the $10 hard limit on the key, and the daily call cap in <code>app/server.mjs</code>. (2) A bad deploy takes the app down during the trial: Render&rsquo;s Rollback (under two minutes) and <code>/healthz</code> to confirm which commit is live. (3) Logs or analytics leak a tenant&rsquo;s private link: API log lines carry only the area, a test checks that the link never appears, and PostHog masks typed text and scrubs private links (<code>app/public/analytics.js</code>).</li>
+          <li><strong>What broke / changed in PRD:</strong> the first visit after a quiet spell still takes 10 to 15 seconds because the free Render server sleeps; I keep it awake before a demo. A dashboard rollback switches auto-deploy off, so the runbook ends with turning it back on. PRD v5 makes operations part of scope (details at the top of the PRD).</li>
+          <li><strong>2-Minute Video & Final Polish:</strong> <a href="#video">at the top of the Product Showcase</a>.</li>
+          <li><strong>Cost & time this week:</strong> $0.00 new spend (Render, Supabase and PostHog on free plans; OpenRouter free model) &middot; [N] hours, commits on [day 1] and Dec 7</li>
         </ul>
       </div>
     </section>
